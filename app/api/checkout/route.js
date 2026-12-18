@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { price } from "../../../lib/pricing";
 import { getData } from "../../../lib/store";
-import { ordersAvailable, saveOrder, sendOrderEmails, updateOrder } from "../../../lib/orders";
+import { getPaystackSecret, ordersAvailable, saveOrder, sendOrderEmails, updateOrder } from "../../../lib/orders";
 export const dynamic = "force-dynamic";
 
 const clean = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -52,7 +52,7 @@ export async function POST(req) {
     return NextResponse.json({ free: true, orderId: id });
   }
 
-  const key = process.env.PAYSTACK_SECRET_KEY;
+  const key = getPaystackSecret();
   if (!key) {
     await updateOrder(id, { status: "payment_not_configured" });
     return NextResponse.json({ error: "Paystack is not configured. Please contact the store owner." }, { status: 503 });

@@ -1,10 +1,10 @@
 [
-  { "id": "gold-chain", "name": "Cuban Gold Chain", "category": "Necklaces", "price": 85000, "images": ["/products/gold-chain-1.jpg", "/products/gold-chain-2.jpg"] },
-  { "id": "pearl-necklace", "name": "Pearl Drop Necklace", "category": "Necklaces", "price": 48000, "images": ["/products/pearl-necklace-1.jpg"] },
-  { "id": "signet-ring", "name": "Signet Ring", "category": "Rings", "price": 36000, "images": ["/products/signet-ring-1.jpg"] },
-  { "id": "diamond-band", "name": "Diamond Band", "category": "Rings", "price": 210000, "images": ["/products/diamond-band-1.jpg"] },
-  { "id": "classic-watch", "name": "Classic Steel Watch", "category": "Watches", "price": 120000, "images": ["/products/classic-watch-1.jpg", "/products/classic-watch-2.jpg"] },
-  { "id": "gold-watch", "name": "Gold Dial Watch", "category": "Watches", "price": 250000, "images": ["/products/gold-watch-1.jpg"] },
-  { "id": "black-hoodie", "name": "Classic Black Hoodie", "category": "Clothing", "price": 18500, "images": ["/products/black-hoodie-1.jpg"] },
-  { "id": "white-tee", "name": "Plain White Tee", "category": "Clothing", "price": 8500, "images": ["/products/white-tee-1.jpg"] }
+  { "id": "gold-chain", "name": "Cuban Gold Chain", "category": "Necklaces", "price": 85000, "images": [] },
+  { "id": "pearl-necklace", "name": "Pearl Drop Necklace", "category": "Necklaces", "price": 48000, "images": [] },
+  { "id": "signet-ring", "name": "Signet Ring", "category": "Rings", "price": 36000, "images": [] },
+  { "id": "diamond-band", "name": "Diamond Band", "category": "Rings", "price": 210000, "images": [] },
+  { "id": "classic-watch", "name": "Classic Steel Watch", "category": "Watches", "price": 120000, "images": [] },
+  { "id": "gold-watch", "name": "Gold Dial Watch", "category": "Watches", "price": 250000, "images": [] },
+  { "id": "black-hoodie", "name": "Classic Black Hoodie", "category": "Clothing", "price": 18500, "images": [] },
+  { "id": "white-tee", "name": "Plain White Tee", "category": "Clothing", "price": 8500, "images": [] }
 ]

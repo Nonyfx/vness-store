@@ -1,12 +1,12 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { getOrder, orderEmailsConfigured, sendOrderEmails, updateOrder } from "../../../../lib/orders";
+import { getOrder, getPaystackSecret, orderEmailsConfigured, sendOrderEmails, updateOrder } from "../../../../lib/orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = getPaystackSecret();
   if (!secret) return NextResponse.json({ error: "Webhook is not configured" }, { status: 503 });
   const raw = await req.text();
   const supplied = req.headers.get("x-paystack-signature") || "";
