@@ -1,0 +1,14 @@
+{
+  "notices": [
+    "Free delivery on orders from ₦200,000",
+    "Use code VNESS10 for 10% off your order",
+    "Pay on delivery available: pay the delivery fee now, the rest when it arrives"
+  ],
+  "whatsapp": "2348000000000",
+  "deliveryFee": 3500,
+  "freeDeliveryFrom": 200000,
+  "codes": {
+    "VNESS10": { "type": "percent", "value": 10, "expires": "2027-12-31" },
+    "WEEKEND5K": { "type": "fixed", "value": 5000, "expires": "2026-12-31" }
+  }
+}
