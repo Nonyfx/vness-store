@@ -3,7 +3,7 @@ import { isAdmin } from "../../../../lib/auth";
 import { getData, saveData } from "../../../../lib/store";
 export const dynamic = "force-dynamic";
 
-const CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
+const DEFAULT_CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
 const num = (v) => Math.max(0, Math.round(Number(v) || 0));
 
 export async function GET() {
@@ -15,15 +15,20 @@ export async function POST(req) {
   if (!isAdmin()) return NextResponse.json({ error: "Login required" }, { status: 401 });
   try {
     const b = await req.json();
+    const s = b.site || {};
+    const categories = Array.isArray(s.categories)
+      ? [...new Set(s.categories.map((category) => String(category).trim().slice(0, 40)).filter(Boolean))].slice(0, 30)
+      : DEFAULT_CATS;
+    if (!categories.length) categories.push(...DEFAULT_CATS);
     const products = (b.products || []).map((p, i) => ({
       id: String(p.id || "p" + Date.now() + i),
       name: String(p.name || "Untitled").slice(0, 120),
-      category: CATS.includes(p.category) ? p.category : "Clothing",
+      category: categories.includes(p.category) ? p.category : categories[0],
       price: num(p.price),
+      commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
       soldOut: !!p.soldOut,
       images: (p.images || []).map(String).filter((u) => u.startsWith("/") || u.startsWith("https://")),
     }));
-    const s = b.site || {};
     const codes = {};
     for (const [k, v] of Object.entries(s.codes || {})) {
       if (!k) continue;
@@ -37,7 +42,10 @@ export async function POST(req) {
       notices: (s.notices || []).map((n) => String(n).trim()).filter(Boolean).slice(0, 10),
       whatsapp: String(s.whatsapp || "").replace(/\D/g, ""),
       deliveryFee: num(s.deliveryFee),
+      freeDeliveryEnabled: s.freeDeliveryEnabled !== false,
       freeDeliveryFrom: num(s.freeDeliveryFrom),
+      commitmentFee: num(s.commitmentFee ?? 5000),
+      categories,
       codes,
     };
     await saveData({ products, site });

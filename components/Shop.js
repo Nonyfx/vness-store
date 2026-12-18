@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { price } from "../lib/pricing";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
-const cats = ["All", "Necklaces", "Rings", "Watches", "Clothing"];
+const PAGE_SIZE = 24;
 
 function Card({ p, add }) {
   const [i, setI] = useState(0);
@@ -29,7 +29,10 @@ function Card({ p, add }) {
 
 export default function Shop({ data }) {
   const { products, site } = data;
+  const categories = site.categories?.length ? site.categories : [...new Set(products.map((product) => product.category).filter(Boolean))];
   const [cat, setCat] = useState("All");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
   const [cart, setCart] = useState([]);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "" });
@@ -45,7 +48,10 @@ export default function Shop({ data }) {
   const chg = (id, d) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: x.qty + d } : x)).filter((x) => x.qty > 0));
   const t = useMemo(() => price(cart, code, data), [cart, code]);
   const count = cart.reduce((s, x) => s + x.qty, 0);
-  const list = products.filter((p) => cat === "All" || p.category === cat);
+  const list = products.filter((product) => (cat === "All" || product.category === cat) && (!search.trim() || product.name.toLowerCase().includes(search.trim().toLowerCase())));
+  const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   async function pay() {
@@ -62,11 +68,8 @@ export default function Shop({ data }) {
       if (d.url) {
         window.location.href = d.url;
       } else if (d.free) {
-        const text = "New VNESS order\n" + t.lines.map((l) => l.qty + " x " + l.name).join("\n") +
-          "\nTotal: " + naira(t.total) + " (pay on delivery)\nName: " + f.name + "\nPhone: " + f.phone + "\nAddress: " + f.address;
-        window.open("https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent(text), "_blank");
         setCart([]);
-        setMsg("Order sent on WhatsApp. We will confirm shortly.");
+        setMsg(`Order received${d.orderId ? ` (${d.orderId.slice(0, 8)})` : ""}. We will contact you to arrange delivery.`);
       } else setMsg(d.error || "Payment could not start. Try again.");
     } catch (e) {
       setMsg("Network error. Check your connection and try again.");
@@ -84,7 +87,7 @@ export default function Shop({ data }) {
 
       <header>
         <a className="logo" href="/">VNESS</a>
-        <nav>{cats.slice(1).map((c) => <a key={c} href="#shop" onClick={() => setCat(c)}>{c}</a>)}</nav>
+        <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 
@@ -95,12 +98,18 @@ export default function Shop({ data }) {
       </section>
 
       <section id="shop" className="shop">
-        <div className="filters">
-          {cats.map((c) => (
-            <button key={c} className={c === cat ? "on" : ""} onClick={() => setCat(c)}>{c}</button>
-          ))}
+        <div className="shop-tools">
+          <div className="filters">
+            {["All", ...categories].map((category) => (
+              <button key={category} className={category === cat ? "on" : ""} onClick={() => { setCat(category); setPage(0); }}>{category}</button>
+            ))}
+          </div>
+          <label className="store-search">Search products<input type="search" value={search} placeholder="Search the collection" onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label>
         </div>
-        <div className="grid">{list.map((p) => <Card key={p.id} p={p} add={add} />)}</div>
+        <p className="result-count">{list.length} {list.length === 1 ? "product" : "products"}</p>
+        <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} />)}</div>
+        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><span>Page {page + 1} of {pageCount}</span><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
+        {list.length === 0 && <p className="empty-results">No products match your search.</p>}
       </section>
 
       <footer>
@@ -112,7 +121,7 @@ export default function Shop({ data }) {
       <aside className={"drawer" + (open ? " show" : "")} aria-hidden={!open}>
         <div className="dhead"><h2>Your cart</h2><button onClick={() => setOpen(false)}>Close</button></div>
         {cart.length === 0 ? (
-          <p className="empty">Your cart is empty. Pick something from the collection.</p>
+          <div className="empty"><p>{msg || "Your cart is empty. Pick something from the collection."}</p>{msg && <p className="msg" role="status">Order received. No WhatsApp redirect was opened.</p>}</div>
         ) : (
           <>
             {t.lines.map((l) => (
@@ -137,7 +146,7 @@ export default function Shop({ data }) {
 
             <div className="modes">
               <label><input type="radio" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
-              <label><input type="radio" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (pay {t.delivery ? naira(t.delivery) : "nothing"} now, {naira(t.total - t.delivery)} on arrival)</label>
+              <label><input type="radio" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
             </div>
             {msg && <p className="msg">{msg}</p>}
             <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Checkout with Paystack"}</button>

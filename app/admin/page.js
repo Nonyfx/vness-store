@@ -1,73 +1,107 @@
 "use client";
-import { useEffect, useState } from "react";
-
-const CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
+import { useEffect, useMemo, useState } from "react";
 
 async function shrink(file) {
   const bmp = await createImageBitmap(file);
-  const s = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s);
-  c.height = Math.round(bmp.height * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+  const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
 }
+
+const naira = (amount) => `₦${Number(amount || 0).toLocaleString("en-NG")}`;
+const PAGE_SIZE = 25;
 
 export default function Admin() {
   const [state, setState] = useState("loading");
   const [pw, setPw] = useState("");
   const [d, setD] = useState(null);
   const [codes, setCodes] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [orderError, setOrderError] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [productPage, setProductPage] = useState(0);
 
   async function load() {
-    const r = await fetch("/api/admin/data");
-    if (r.status === 401) return setState("login");
-    const j = await r.json();
-    setD({ products: j.products, site: j.site });
-    setCodes(Object.entries(j.site.codes || {}).map(([code, v]) => ({ code, ...v })));
+    const response = await fetch("/api/admin/data");
+    if (response.status === 401) return setState("login");
+    const data = await response.json();
+    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site };
+    setD({ products: data.products, site });
+    setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
+    const ordersResponse = await fetch("/api/admin/orders");
+    const ordersData = await ordersResponse.json();
+    if (ordersResponse.ok) { setOrders(ordersData.orders || []); setOrderError(""); }
+    else setOrderError(ordersData.error || "Could not load orders.");
     setState("ready");
   }
   useEffect(() => { load(); }, []);
 
   async function login() {
-    const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) { setMsg(""); load(); } else setMsg("Wrong password.");
+    const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+    if (response.ok) { setMsg(""); load(); } else setMsg("Wrong password.");
   }
 
-  const upP = (i, patch) => setD((x) => ({ ...x, products: x.products.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
-  const upS = (patch) => setD((x) => ({ ...x, site: { ...x.site, ...patch } }));
-  const upC = (i, patch) => setCodes((c) => c.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  const upP = (index, patch) => setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, ...patch } : product) }));
+  const upS = (patch) => setD((current) => ({ ...current, site: { ...current.site, ...patch } }));
+  const upC = (index, patch) => setCodes((current) => current.map((code, key) => key === index ? { ...code, ...patch } : code));
 
-  async function upload(i, files) {
+  async function upload(index, files) {
     setMsg("Uploading photos...");
-    for (const f of Array.from(files)) {
+    for (const file of Array.from(files)) {
       try {
-        const blob = await shrink(f);
-        const r = await fetch("/api/admin/upload?filename=" + encodeURIComponent(f.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", body: blob });
-        const j = await r.json();
-        if (!j.url) throw new Error(j.error);
-        setD((x) => ({ ...x, products: x.products.map((p, k) => (k === i ? { ...p, images: [...p.images, j.url] } : p)) }));
-      } catch (e) { return setMsg(e.message || "Upload failed."); }
+        const blob = await shrink(file);
+        const response = await fetch("/api/admin/upload?filename=" + encodeURIComponent(file.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", body: blob });
+        const result = await response.json();
+        if (!result.url) throw new Error(result.error);
+        setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, images: [...(product.images || []), result.url] } : product) }));
+      } catch (error) { return setMsg(error.message || "Upload failed."); }
     }
     setMsg("Photos added. Press Save changes to publish.");
   }
 
   async function save() {
     setBusy(true);
-    const site = { ...d.site, codes: Object.fromEntries(codes.filter((c) => c.code).map((c) => [c.code, { type: c.type, value: c.value, expires: c.expires }])) };
-    const r = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
-    const j = await r.json();
-    setMsg(r.ok ? "Saved. Your store is updated." : j.error || "Could not save.");
+    const site = {
+      ...d.site,
+      categories: d.site.categories.map((category) => category.trim()).filter(Boolean),
+      codes: Object.fromEntries(codes.filter((code) => code.code).map(({ code, type, value, expires }) => [code, { type, value, expires }])),
+    };
+    const response = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
+    const result = await response.json();
+    setMsg(response.ok ? "Saved. Your store is updated." : result.error || "Could not save.");
     setBusy(false);
   }
+
+  async function setFulfillment(order, status) {
+    const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status }) });
+    const result = await response.json();
+    if (!response.ok) return setMsg(result.error || "Could not update order.");
+    setOrders((current) => current.map((item) => item.id === order.id ? result.order : item));
+  }
+
+  const categories = d?.site.categories || [];
+  const visibleProducts = useMemo(() => {
+    if (!d) return [];
+    const query = search.trim().toLowerCase();
+    return d.products.map((product, index) => ({ product, index })).filter(({ product }) =>
+      (categoryFilter === "All" || product.category === categoryFilter) &&
+      (!query || `${product.name} ${product.category} ${product.id}`.toLowerCase().includes(query))
+    );
+  }, [d, search, categoryFilter]);
+  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / PAGE_SIZE));
+  const pageProducts = visibleProducts.slice(productPage * PAGE_SIZE, (productPage + 1) * PAGE_SIZE);
 
   if (state === "loading") return <main className="adm"><p>Loading...</p></main>;
   if (state === "login") return (
     <main className="adm narrow">
       <h1>VNESS admin</h1>
-      <input type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && login()} />
+      <label>Admin password<input type="password" placeholder="Admin password" value={pw} onChange={(event) => setPw(event.target.value)} onKeyDown={(event) => event.key === "Enter" && login()} /></label>
       <button className="btn" onClick={login}>Log in</button>
       {msg && <p className="msg">{msg}</p>}
     </main>
@@ -77,57 +111,80 @@ export default function Admin() {
   return (
     <main className="adm">
       <div className="abar">
-        <h1>VNESS admin</h1>
-        <span className="amsg">{msg}</span>
-        <a href="/" target="_blank">View store</a>
+        <h1>VNESS admin</h1><span className="amsg" role="status">{msg}</span>
+        <a href="/" target="_blank" rel="noreferrer">View store</a>
         <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
       </div>
 
-      <h2>Products</h2>
-      {products.map((p, i) => (
+      <h2>Orders <span className="hint">({orders.length})</span></h2>
+      {orderError ? <p className="msg" role="status">{orderError}</p> : orders.length === 0 ? <p className="hint">No saved orders yet. New orders appear here after checkout.</p> : (
+        <div className="orders">
+          {orders.map((order) => (
+            <article className="order" key={order.id}>
+              <div className="order-head"><strong>{order.customer?.name || "Customer"} · {naira(order.total)}</strong><span>{order.status} · {order.fulfillmentStatus}</span></div>
+              <p>{order.items?.map((item) => `${item.qty} × ${item.name}`).join(", ")}</p>
+              <p>{order.customer?.phone} · {order.customer?.email}</p>
+              <p>{order.customer?.address}</p>
+              <p className="hint">{order.mode === "pod" ? `Pay on delivery · paid ${naira(order.amountPaid)} · balance ${naira(order.balanceDue)}` : `Online · ${naira(order.amountPaid)} paid`} · {new Date(order.createdAt).toLocaleString()}</p>
+              <label className="order-status">Fulfillment<select value={order.fulfillmentStatus || "confirmed"} onChange={(event) => setFulfillment(order, event.target.value)}><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <h2>Products <span className="hint">({products.length})</span></h2>
+      <div className="admin-filters">
+        <label>Search products<input value={search} onChange={(event) => { setSearch(event.target.value); setProductPage(0); }} placeholder="Name, category or product ID" /></label>
+        <label>Category<select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setProductPage(0); }}><option>All</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+      </div>
+      <p className="hint">Showing {pageProducts.length ? productPage * PAGE_SIZE + 1 : 0}–{Math.min((productPage + 1) * PAGE_SIZE, visibleProducts.length)} of {visibleProducts.length}</p>
+      {pageProducts.map(({ product: p, index: i }) => (
         <div className="prow" key={p.id}>
           <div className="pimgs">
-            {p.images.map((u, k) => (
-              <div className="thumb" key={u}>
-                <img src={u} alt="" />
-                <button title="Remove photo" onClick={() => upP(i, { images: p.images.filter((_, j) => j !== k) })}>×</button>
-              </div>
-            ))}
-            <label className="addph">+ Photo<input type="file" accept="image/*" multiple hidden onChange={(e) => upload(i, e.target.files)} /></label>
+            {(p.images || []).map((url, key) => <div className="thumb" key={url}><img src={url} alt={`${p.name} product view ${key + 1}`} /><button title="Remove photo" aria-label={`Remove photo ${key + 1}`} onClick={() => upP(i, { images: p.images.filter((_, imageIndex) => imageIndex !== key) })}>×</button></div>)}
+            <label className="addph">+ Photo<input aria-label="Add product photos" type="file" accept="image/*" multiple hidden onChange={(event) => upload(i, event.target.files)} /></label>
           </div>
           <div className="pf">
-            <input value={p.name} placeholder="Product name" onChange={(e) => upP(i, { name: e.target.value })} />
-            <select value={p.category} onChange={(e) => upP(i, { category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
-            <input type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(e) => upP(i, { price: Number(e.target.value) })} />
-            <label className="chk"><input type="checkbox" checked={!!p.soldOut} onChange={(e) => upP(i, { soldOut: e.target.checked })} /> Sold out</label>
-            <button className="del" onClick={() => confirm("Delete " + p.name + "?") && setD((x) => ({ ...x, products: x.products.filter((_, k) => k !== i) }))}>Delete</button>
+            <input aria-label="Product name" value={p.name} placeholder="Product name" onChange={(event) => upP(i, { name: event.target.value })} />
+            <select aria-label="Product category" value={p.category} onChange={(event) => upP(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
+            <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => upP(i, { price: Number(event.target.value) })} />
+            <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => upP(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />
+            <label className="chk"><input type="checkbox" checked={!!p.soldOut} onChange={(event) => upP(i, { soldOut: event.target.checked })} /> Sold out</label>
+            <button className="del" onClick={() => confirm(`Delete ${p.name}?`) && setD((current) => ({ ...current, products: current.products.filter((_, key) => key !== i) }))}>Delete</button>
           </div>
         </div>
       ))}
-      <button className="ghost" onClick={() => setD((x) => ({ ...x, products: [{ id: "p" + Date.now(), name: "", category: "Necklaces", price: 0, images: [] }, ...x.products] }))}>+ Add product</button>
+      <div className="pagination"><button className="ghost" disabled={productPage === 0} onClick={() => setProductPage((page) => Math.max(0, page - 1))}>Previous</button><span>Page {productPage + 1} of {pageCount}</span><button className="ghost" disabled={productPage + 1 >= pageCount} onClick={() => setProductPage((page) => Math.min(pageCount - 1, page + 1))}>Next</button></div>
+      <button className="ghost" onClick={() => { setD((current) => ({ ...current, products: [{ id: "p" + Date.now(), name: "", category: categories[0], price: 0, commitmentFee: null, images: [] }, ...current.products] })); setProductPage(0); }}>+ Add product</button>
 
       <h2>Notice board</h2>
       <p className="hint">One message per line. They slide across the top of the store.</p>
-      <textarea rows="4" value={site.notices.join("\n")} onChange={(e) => upS({ notices: e.target.value.split("\n") })} />
+      <textarea rows="4" value={(site.notices || []).join("\n")} onChange={(event) => upS({ notices: event.target.value.split("\n") })} />
 
-      <h2>Delivery and contact</h2>
+      <h2>Delivery and pay on delivery</h2>
       <div className="two">
-        <label>Delivery fee (₦)<input type="number" min="0" value={site.deliveryFee} onChange={(e) => upS({ deliveryFee: Number(e.target.value) })} /></label>
-        <label>Free delivery from (₦)<input type="number" min="0" value={site.freeDeliveryFrom} onChange={(e) => upS({ freeDeliveryFrom: Number(e.target.value) })} /></label>
-        <label>WhatsApp number (like 2348012345678)<input value={site.whatsapp} onChange={(e) => upS({ whatsapp: e.target.value })} /></label>
+        <label>Delivery fee (₦)<input type="number" min="0" value={site.deliveryFee} onChange={(event) => upS({ deliveryFee: Number(event.target.value) })} /></label>
+        <label className="chk"><input type="checkbox" checked={site.freeDeliveryEnabled !== false} onChange={(event) => upS({ freeDeliveryEnabled: event.target.checked })} /> Enable free delivery threshold</label>
+        <label>Free delivery from (₦)<input type="number" min="0" value={site.freeDeliveryFrom} onChange={(event) => upS({ freeDeliveryFrom: Number(event.target.value) })} /></label>
+        <label>Default commitment fee (₦)<input type="number" min="0" value={site.commitmentFee} onChange={(event) => upS({ commitmentFee: Number(event.target.value) })} /></label>
+        <label>WhatsApp contact number<input value={site.whatsapp || ""} onChange={(event) => upS({ whatsapp: event.target.value })} /></label>
       </div>
+      <p className="hint">Set a product-specific commitment fee in its product row to override the default. The largest applicable fee in the cart is collected once per order.</p>
+
+      <h2>Product categories</h2>
+      <label>One category per line<textarea rows="4" value={categories.join("\n")} onChange={(event) => upS({ categories: event.target.value.split("\n") })} /></label>
 
       <h2>Discount codes</h2>
-      {codes.map((c, i) => (
-        <div className="crow" key={i}>
-          <input placeholder="CODE" value={c.code} onChange={(e) => upC(i, { code: e.target.value.toUpperCase() })} />
-          <select value={c.type} onChange={(e) => upC(i, { type: e.target.value })}><option value="percent">% off</option><option value="fixed">₦ off</option></select>
-          <input type="number" min="0" value={c.value} onChange={(e) => upC(i, { value: Number(e.target.value) })} />
-          <input type="date" value={c.expires || ""} onChange={(e) => upC(i, { expires: e.target.value })} />
-          <button className="del" onClick={() => setCodes((x) => x.filter((_, k) => k !== i))}>Remove</button>
+      {codes.map((code, index) => (
+        <div className="crow" key={index}>
+          <input aria-label="Discount code" placeholder="CODE" value={code.code} onChange={(event) => upC(index, { code: event.target.value.toUpperCase() })} />
+          <select aria-label="Discount type" value={code.type} onChange={(event) => upC(index, { type: event.target.value })}><option value="percent">% off</option><option value="fixed">₦ off</option></select>
+          <input aria-label="Discount value" type="number" min="0" value={code.value} onChange={(event) => upC(index, { value: Number(event.target.value) })} />
+          <input aria-label="Discount expiry" type="date" value={code.expires || ""} onChange={(event) => upC(index, { expires: event.target.value })} />
+          <button className="del" onClick={() => setCodes((current) => current.filter((_, key) => key !== index))}>Remove</button>
         </div>
       ))}
-      <button className="ghost" onClick={() => setCodes((c) => [...c, { code: "", type: "percent", value: 10, expires: "" }])}>+ Add code</button>
+      <button className="ghost" onClick={() => setCodes((current) => [...current, { code: "", type: "percent", value: 10, expires: "" }])}>+ Add code</button>
       <p className="hint">The date is the last day the code works. Leave it empty for no expiry.</p>
     </main>
   );
