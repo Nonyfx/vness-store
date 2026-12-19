@@ -13,7 +13,7 @@ function Card({ p, add }) {
       <div className="img" onClick={() => setI((i + 1) % Math.max(imgs.length, 1))}>
         <span className="initial">{p.name[0]}</span>
         {imgs.length > 0 && (
-          <img src={imgs[i]} alt={p.name} onError={(e) => (e.currentTarget.style.display = "none")} />
+          <img src={imgs[i]} alt={p.name} loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
         )}
         {imgs.length > 1 && <em>{i + 1}/{imgs.length}</em>}
       </div>
@@ -129,7 +129,7 @@ export default function Shop({ data }) {
               <div className="line" key={l.id}>
                 <div><strong>{l.name}</strong><small>{naira(l.price)}</small></div>
                 <div className="qty">
-                  <button onClick={() => chg(l.id, -1)}>−</button><span>{l.qty}</span><button onClick={() => chg(l.id, 1)}>+</button>
+                  <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(l.id, -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(l.id, 1)}>+</button>
                 </div>
               </div>
             ))}

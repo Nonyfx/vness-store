@@ -1,5 +1,11 @@
 /** @type {import('next').NextConfig} */
 module.exports = {
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  experimental: {
+    outputFileTracingIncludes: {
+      "/": ["./.v0-cms/**/*.md"],
+    },
+  },
   async headers() {
     return [{
       source: "/(.*)",

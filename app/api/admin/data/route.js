@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "../../../../lib/auth";
-import { getData, saveData } from "../../../../lib/store";
+import { getData, PRODUCT_CATALOG_VERSION, saveData } from "../../../../lib/store";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
@@ -48,7 +48,7 @@ export async function POST(req) {
       categories,
       codes,
     };
-    await saveData({ products, site });
+    await saveData({ products, site, catalogVersion: PRODUCT_CATALOG_VERSION });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: e.message || "Could not save" }, { status: 500 });
