@@ -128,7 +128,7 @@ export default function Admin() {
               <p>{order.items?.map((item) => `${item.qty} × ${item.name}`).join(", ")}</p>
               <p>{order.customer?.phone} · {order.customer?.email}</p>
               <p>{order.customer?.address}</p>
-              <p className="hint">{order.mode === "pod" ? `Pay on delivery · paid ${naira(order.amountPaid)} · balance ${naira(order.balanceDue)}` : `Online · ${naira(order.amountPaid)} paid`} · {new Date(order.createdAt).toLocaleString()}</p>
+              <p className="hint">{order.mode === "pod" ? `Pay on delivery · paid ${naira(order.amountPaid)} · balance ${naira(order.balanceDue)}` : `Online · ${naira(order.amountPaid)} paid`}{order.transfer ? " · Bank transfer" : ""} · {new Date(order.createdAt).toLocaleString()}</p>
               <label className="order-status">Fulfillment<select value={order.fulfillmentStatus || "confirmed"} onChange={(event) => setFulfillment(order, event.target.value)}><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label>
             </article>
           ))}
@@ -172,7 +172,7 @@ export default function Admin() {
         <label>Default commitment fee (₦)<input type="number" min="0" value={site.commitmentFee} onChange={(event) => upS({ commitmentFee: Number(event.target.value) })} /></label>
         <label>WhatsApp contact number<input value={site.whatsapp || ""} onChange={(event) => upS({ whatsapp: event.target.value })} /></label>
       </div>
-      <p className="hint">Set a product-specific commitment fee in its product row to override the default. The largest applicable fee in the cart is collected once per order.</p>
+      <p className="hint">Set a product-specific commitment fee in its product row to override the default. The largest applicable fee in the cart is collected once per order. Paystack bank transfer needs a payment of at least ₦100.</p>
 
       <h2>Product categories</h2>
       <label>One category per line<textarea rows="4" value={categories.join("\n")} onChange={(event) => upS({ categories: event.target.value.split("\n") })} /></label>

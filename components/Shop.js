@@ -1,9 +1,10 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { price } from "../lib/pricing";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
+const MIN_TRANSFER = 100;
 
 function Card({ p, add }) {
   const [i, setI] = useState(0);
@@ -38,6 +39,12 @@ export default function Shop({ data }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "" });
   const [code, setCode] = useState("");
   const [mode, setMode] = useState("online");
+  const [payMethod, setPayMethod] = useState("checkout");
+  const [transfer, setTransfer] = useState(null);
+  const [transferState, setTransferState] = useState("idle");
+  const [transferMsg, setTransferMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -52,20 +59,55 @@ export default function Shop({ data }) {
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
+  const amountDue = mode === "pod" ? commitment : t.total;
+  const transferEligible = amountDue >= MIN_TRANSFER;
+  const secondsLeft = transfer?.expiresAt ? Math.max(0, Math.floor((new Date(transfer.expiresAt).getTime() - now) / 1000)) : 0;
+  const timeLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  useEffect(() => {
+    if (!transfer || transferState !== "pending") return;
+    let cancelled = false;
+    async function check() {
+      try {
+        const r = await fetch(`/api/checkout/status?order=${encodeURIComponent(transfer.orderId)}`, { cache: "no-store" });
+        const d = await r.json();
+        if (cancelled) return;
+        if (d.status === "paid") { setTransferState("paid"); setCart([]); setMsg(""); }
+        else if (d.status === "expired") setTransferState("expired");
+        else if (d.status === "failed") { setTransferState("failed"); setTransferMsg(d.reason || "The transfer could not be confirmed."); }
+      } catch {}
+    }
+    check();
+    const id = setInterval(check, 5000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [transfer, transferState]);
+
+  useEffect(() => {
+    if (!transfer || transferState !== "pending") return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [transfer, transferState]);
 
   async function pay() {
     setMsg("");
     if (!f.name || !f.email || !f.phone || !f.address) return setMsg("Fill in your name, email, phone and address.");
+    if (payMethod === "transfer" && !transferEligible) return setMsg("Bank transfer needs a payment of at least ₦100. Pay by card or USSD instead.");
     setBusy(true);
     try {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: cart, code, mode }),
+        body: JSON.stringify({ ...f, items: cart, code, mode, paymentMethod: payMethod }),
       });
       const d = await r.json();
-      if (d.url) {
+      if (d.transfer) {
+        setTransfer(d.transfer);
+        setTransferState("pending");
+        setTransferMsg("");
+        setCopied(false);
+        setNow(Date.now());
+      } else if (d.url) {
         window.location.href = d.url;
       } else if (d.free) {
         setCart([]);
@@ -75,6 +117,23 @@ export default function Shop({ data }) {
       setMsg("Network error. Check your connection and try again.");
     }
     setBusy(false);
+  }
+
+  async function copyAccount() {
+    try {
+      await navigator.clipboard.writeText(transfer.accountNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setTransferMsg("Could not copy automatically. Select the account number and copy it.");
+    }
+  }
+
+  function resetTransfer() {
+    setTransfer(null);
+    setTransferState("idle");
+    setTransferMsg("");
+    setCopied(false);
   }
 
   return (
@@ -120,8 +179,46 @@ export default function Shop({ data }) {
 
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className={"drawer" + (open ? " show" : "")} aria-hidden={!open}>
-        <div className="dhead"><h2>Your cart</h2><button onClick={() => setOpen(false)}>Close</button></div>
-        {cart.length === 0 ? (
+        <div className="dhead"><h2>{transfer ? "Bank transfer" : "Your cart"}</h2><button onClick={() => setOpen(false)}>Close</button></div>
+        {transfer ? (
+          <div className="transfer" aria-live="polite">
+            {transferState === "paid" ? (
+              <>
+                <h3>Payment confirmed</h3>
+                <p className="ok">We received your transfer. Your order is saved and we will contact you to confirm delivery.</p>
+                <a className="btn full" href={`/success?order=${encodeURIComponent(transfer.orderId)}&reference=${encodeURIComponent(transfer.reference)}`}>View order</a>
+                <button className="ghost" onClick={() => { resetTransfer(); setOpen(false); }}>Continue shopping</button>
+              </>
+            ) : transferState === "expired" ? (
+              <>
+                <h3>Account expired</h3>
+                <p className="msg">This account number has expired. Get a new one to continue.</p>
+                <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Get a new account number"}</button>
+                <button className="ghost" onClick={() => { resetTransfer(); setPayMethod("checkout"); }}>Pay by card or USSD instead</button>
+              </>
+            ) : transferState === "failed" ? (
+              <>
+                <h3>Transfer not confirmed</h3>
+                <p className="msg">{transferMsg || "The transfer could not be confirmed."}</p>
+                <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Try again"}</button>
+                <button className="ghost" onClick={() => { resetTransfer(); setPayMethod("checkout"); }}>Pay by card or USSD instead</button>
+              </>
+            ) : (
+              <>
+                <h3>Transfer {naira(transfer.amount)}</h3>
+                <p className="transfer-amount">Send the exact amount to this Paystack account number:</p>
+                <div className="transfer-row"><span>Bank</span><strong>{transfer.bankName || "Paystack partner bank"}</strong></div>
+                <div className="transfer-row"><span>Account number</span><span className="transfer-account">{transfer.accountNumber}</span></div>
+                <div className="transfer-row"><span>Account name</span><strong>{transfer.accountName || "VNESS"}</strong></div>
+                <button type="button" className="transfer-copy" onClick={copyAccount}>{copied ? "Copied" : "Copy account number"}</button>
+                <p className="transfer-timer">Account expires in {timeLabel}. A different amount is rejected automatically.</p>
+                <p className="hint">We check for your transfer automatically. You can close this panel and come back before the account expires.</p>
+                {transferMsg && <p className="msg">{transferMsg}</p>}
+                <button className="ghost" onClick={resetTransfer}>Choose another payment method</button>
+              </>
+            )}
+          </div>
+        ) : cart.length === 0 ? (
           <div className="empty"><p>{msg || "Your cart is empty. Pick something from the collection."}</p>{msg && <p className="msg" role="status">Order received. No WhatsApp redirect was opened.</p>}</div>
         ) : (
           <>
@@ -146,11 +243,18 @@ export default function Shop({ data }) {
             <textarea placeholder="Delivery address" rows="2" value={f.address} onChange={set("address")} />
 
             <div className="modes">
-              <label><input type="radio" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
-              <label><input type="radio" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
+              <label><input type="radio" name="paymode" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
+              <label><input type="radio" name="paymode" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
             </div>
+            <div className="modes">
+              <label><input type="radio" name="paymethod" checked={payMethod === "checkout"} onChange={() => setPayMethod("checkout")} /> Card, USSD or bank transfer on Paystack</label>
+              <label><input type="radio" name="paymethod" checked={payMethod === "transfer"} disabled={!transferEligible} onChange={() => setPayMethod("transfer")} /> Bank transfer — get account number here</label>
+            </div>
+            {!transferEligible && <p className="hint">Paystack bank transfer needs at least ₦100. Pay by card or USSD, or increase the amount.</p>}
             {msg && <p className="msg">{msg}</p>}
-            <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Checkout with Paystack"}</button>
+            <button className="btn full" disabled={busy || (payMethod === "transfer" && !transferEligible)} onClick={pay}>
+              {busy ? "Please wait..." : payMethod === "transfer" ? "Get bank transfer account number" : "Checkout with Paystack"}
+            </button>
           </>
         )}
       </aside>

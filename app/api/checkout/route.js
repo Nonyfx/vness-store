@@ -62,6 +62,56 @@ export async function POST(req) {
     return NextResponse.json({ error: "Paystack is not configured. Please contact the store owner." }, { status: 503 });
   }
   const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+  const metadata = {
+    order_id: id, customer: name, phone, address,
+    mode: mode === "pod" ? "Pay on delivery commitment fee" : "Paid in full online",
+    balance_due_on_delivery: order.balanceDue,
+    discount_code: clean(b.code, 60), discount,
+    items: lines.map((line) => `${line.qty} x ${line.name}`).join(", "),
+  };
+
+  if (b.paymentMethod === "transfer") {
+    if (amountDue < 100) {
+      await updateOrder(id, { status: "payment_initialization_failed" });
+      return NextResponse.json({ error: "Bank transfer needs a payment of at least ₦100. Pay by card or USSD instead." }, { status: 400 });
+    }
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    try {
+      const response = await fetch("https://api.paystack.co/charge", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email, amount: amountDue * 100, currency: "NGN", reference, metadata,
+          bank_transfer: { account_expires_at: expiresAt },
+        }),
+      });
+      const result = await response.json();
+      const data = result.data;
+      if (!response.ok || !result.status || data?.status !== "pending_bank_transfer" || !data?.account_number) {
+        await updateOrder(id, { status: "payment_initialization_failed" });
+        const reason = String(result.message || "").toLowerCase();
+        const unavailable = /not enabled|not available|not supported|not activated|disabled|not allowed/.test(reason);
+        return NextResponse.json({
+          error: unavailable
+            ? "Bank transfer is not enabled on the store's Paystack account yet. Enable Pay with Transfer in the Paystack dashboard, or pay by card or USSD."
+            : "Bank transfer could not start. Try again or pay by card.",
+        }, { status: 502 });
+      }
+      const transfer = {
+        accountNumber: String(data.account_number),
+        accountName: String(data.account_name || ""),
+        bankName: String(data.bank?.name || ""),
+        expiresAt: data.account_expires_at || expiresAt,
+        reference,
+      };
+      await updateOrder(id, { transfer });
+      return NextResponse.json({ transfer: { ...transfer, orderId: id, amount: amountDue } });
+    } catch {
+      await updateOrder(id, { status: "payment_initialization_failed" });
+      return NextResponse.json({ error: "Unable to reach Paystack. Please try again." }, { status: 502 });
+    }
+  }
+
   try {
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
@@ -69,13 +119,7 @@ export async function POST(req) {
       body: JSON.stringify({
         email, amount: amountDue * 100, currency: "NGN", reference,
         callback_url: `${base}/success?order=${encodeURIComponent(id)}`,
-        metadata: {
-          order_id: id, customer: name, phone, address,
-          mode: mode === "pod" ? "Pay on delivery commitment fee" : "Paid in full online",
-          balance_due_on_delivery: order.balanceDue,
-          discount_code: clean(b.code, 60), discount,
-          items: lines.map((line) => `${line.qty} x ${line.name}`).join(", "),
-        },
+        metadata,
       }),
     });
     const result = await response.json();

@@ -1,9 +1,15 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { getOrder, getPaystackSecret, orderEmailsConfigured, sendOrderEmails, updateOrder } from "../../../../lib/orders";
+import { getOrder, getOrderByReference, getPaystackSecret, orderEmailsConfigured, sendOrderEmails, updateOrder } from "../../../../lib/orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function readMetadata(value) {
+  if (value && typeof value === "object") return value;
+  if (typeof value === "string") { try { return JSON.parse(value); } catch { return {}; } }
+  return {};
+}
 
 export async function POST(req) {
   const secret = getPaystackSecret();
@@ -19,10 +25,24 @@ export async function POST(req) {
 
   let event;
   try { event = JSON.parse(raw); } catch { return NextResponse.json({ error: "Invalid payload" }, { status: 400 }); }
+
+  if (event.event === "bank.transfer.rejected") {
+    const reference = event.data?.reference;
+    const metadata = readMetadata(event.data?.metadata);
+    const order = metadata.order_id ? await getOrder(metadata.order_id) : reference ? await getOrderByReference(reference) : null;
+    if (order && order.reference === reference && order.status !== "paid") {
+      await updateOrder(order.id, {
+        status: "payment_failed",
+        paymentError: event.data?.gateway_response || "The transfer amount did not match the order total.",
+      });
+    }
+    return NextResponse.json({ received: true });
+  }
+
   if (event.event !== "charge.success") return NextResponse.json({ received: true });
 
   const reference = event.data?.reference;
-  const orderId = event.data?.metadata?.order_id;
+  const orderId = readMetadata(event.data?.metadata).order_id;
   if (!reference || !orderId) return NextResponse.json({ error: "Missing payment reference" }, { status: 400 });
   const order = await getOrder(orderId);
   if (!order || order.reference !== reference) return NextResponse.json({ error: "Order not found" }, { status: 404 });
