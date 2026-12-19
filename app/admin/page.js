@@ -4,6 +4,7 @@ import OrdersPanel from "../../components/admin/OrdersPanel";
 import ProductsPanel from "../../components/admin/ProductsPanel";
 import { CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
 import BrandLogo from "../../components/BrandLogo";
+import { normalizeMedia, withMedia } from "../../lib/media";
 
 const SECTIONS = [
   { id: "orders", label: "Orders", keywords: "orders order sales customers purchases buyers" },
@@ -32,7 +33,7 @@ export default function Admin() {
     if (response.status === 401) return setState("login");
     const data = await response.json();
     const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site };
-    setD({ products: data.products, site, storageAvailable: data.storageAvailable !== false });
+    setD({ products: data.products.map(withMedia), site, storageAvailable: data.storageAvailable !== false });
     setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
     const ordersResponse = await fetch("/api/admin/orders");
     const ordersData = await ordersResponse.json();
@@ -57,9 +58,10 @@ export default function Admin() {
   const upP = (index, patch) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, ...patch } : product) })); };
   const upS = (patch) => { setDirty(true); setD((current) => ({ ...current, site: { ...current.site, ...patch } })); };
   const upC = (index, patch) => { setDirty(true); setCodes((current) => current.map((code, key) => key === index ? { ...code, ...patch } : code)); };
-  const appendMedia = (index, kind, url) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, [kind]: [...(product[kind] || []), url] } : product) })); };
-  const removeMedia = (index, kind, mediaIndex) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, [kind]: (product[kind] || []).filter((_, i) => i !== mediaIndex) } : product) })); };
-  const addProduct = () => { setDirty(true); setD((current) => ({ ...current, products: [{ id: "p" + Date.now(), name: "", category: current.site.categories[0], price: 0, commitmentFee: null, images: [], videos: [] }, ...current.products] })); setTab("products"); };
+  const appendMedia = (index, type, url) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? withMedia({ ...product, media: [...normalizeMedia(product), { type, url }] }) : product) })); };
+  const removeMedia = (index, mediaIndex) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? withMedia({ ...product, media: normalizeMedia(product).filter((_, i) => i !== mediaIndex) }) : product) })); };
+  const makeCover = (index, mediaIndex) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => { if (key !== index) return product; const media = normalizeMedia(product); const item = media[mediaIndex]; if (!item) return product; return withMedia({ ...product, media: [item, ...media.filter((_, i) => i !== mediaIndex)] }); }) })); };
+  const addProduct = () => { setDirty(true); setD((current) => ({ ...current, products: [{ id: "p" + Date.now(), name: "", category: current.site.categories[0], price: 0, commitmentFee: null, images: [], videos: [], media: [] }, ...current.products] })); setTab("products"); };
   const deleteProduct = (index) => { setDirty(true); setD((current) => ({ ...current, products: current.products.filter((_, key) => key !== index) })); };
 
   async function save() {
@@ -148,7 +150,7 @@ export default function Admin() {
       {!d.storageAvailable && <p className="storage-warning" role="alert">Store database is not responding in this environment. Your edits cannot be saved yet. Check the connected Neon database, then reload this page.</p>}
 
       {tab === "orders" && <OrdersPanel orders={orders} error={orderError} onFulfillment={setFulfillment} />}
-      {tab === "products" && <ProductsPanel products={products} categories={site.categories} site={site} onChange={upP} onDelete={deleteProduct} onAdd={addProduct} onAppendMedia={appendMedia} onRemoveMedia={removeMedia} />}
+      {tab === "products" && <ProductsPanel products={products} categories={site.categories} site={site} onChange={upP} onDelete={deleteProduct} onAdd={addProduct} onAppendMedia={appendMedia} onRemoveMedia={removeMedia} onMakeCover={makeCover} />}
       {tab === "notices" && <NoticePanel site={site} onSiteChange={upS} />}
       {tab === "delivery" && <DeliveryPanel site={site} onSiteChange={upS} />}
       {tab === "categories" && <CategoriesPanel site={site} onSiteChange={upS} />}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "../../../../lib/auth";
+import { normalizeMedia } from "../../../../lib/media";
 import { getData, PRODUCT_CATALOG_VERSION, saveData, storeStorageAvailable } from "../../../../lib/store";
 export const dynamic = "force-dynamic";
 
@@ -20,16 +21,20 @@ export async function POST(req) {
       ? [...new Set(s.categories.map((category) => String(category).trim().slice(0, 40)).filter(Boolean))].slice(0, 30)
       : DEFAULT_CATS;
     if (!categories.length) categories.push(...DEFAULT_CATS);
-    const products = (b.products || []).map((p, i) => ({
-      id: String(p.id || "p" + Date.now() + i),
-      name: String(p.name || "Untitled").slice(0, 120),
-      category: categories.includes(p.category) ? p.category : categories[0],
-      price: num(p.price),
-      commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
-      soldOut: !!p.soldOut,
-      images: (p.images || []).map(String).filter((u) => u.startsWith("/") || u.startsWith("https://")),
-      videos: (p.videos || []).map(String).filter((u) => u.startsWith("/") || u.startsWith("https://")),
-    }));
+    const products = (b.products || []).map((p, i) => {
+      const media = normalizeMedia(p);
+      return {
+        id: String(p.id || "p" + Date.now() + i),
+        name: String(p.name || "Untitled").slice(0, 120),
+        category: categories.includes(p.category) ? p.category : categories[0],
+        price: num(p.price),
+        commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
+        soldOut: !!p.soldOut,
+        media,
+        images: media.filter((item) => item.type === "image").map((item) => item.url),
+        videos: media.filter((item) => item.type === "video").map((item) => item.url),
+      };
+    });
     const codes = {};
     for (const [k, v] of Object.entries(s.codes || {})) {
       if (!k) continue;
