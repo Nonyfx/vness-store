@@ -1,27 +1,124 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { price } from "../lib/pricing";
+import { CART_STORAGE_KEY } from "../lib/cart-storage";
+import { whatsappLink } from "../lib/whatsapp";
+import { normalizeMedia } from "../lib/media";
+import WhatsAppIcon from "./WhatsAppIcon";
+import BrandLogo from "./BrandLogo";
+import ProductViewer from "./ProductViewer";
+import { EyeIcon, MuteIcon, PlayIcon, SoundIcon } from "./MediaIcons";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
-const cats = ["All", "Necklaces", "Rings", "Watches", "Clothing"];
+const PAGE_SIZE = 24;
+const MIN_TRANSFER = 100;
 
-function Card({ p, add }) {
-  const [i, setI] = useState(0);
-  const imgs = p.images || [];
+function Card({ p, add, onView, viewerOpen }) {
+  const media = useMemo(() => normalizeMedia(p), [p]);
+  const first = media[0] || null;
+  const isVideo = first?.type === "video";
+  const frameRef = useRef(null);
+  const videoRef = useRef(null);
+  const [muted, setMuted] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [autoplay, setAutoplay] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setAutoplay(!query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!isVideo) return;
+    const node = frameRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") { setInView(true); return; }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) setInView(entry.isIntersecting);
+    }, { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isVideo]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) video.muted = muted;
+  }, [muted, isVideo]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let cancelled = false;
+    if (inView && autoplay && !viewerOpen) {
+      video.play().then(() => { if (!cancelled) setNeedsTap(false); }).catch(() => { if (!cancelled) setNeedsTap(true); });
+    } else {
+      video.pause();
+    }
+    return () => { cancelled = true; };
+  }, [inView, autoplay, viewerOpen, isVideo]);
+
+  const openViewer = () => { if (media.length) onView(0); };
+  const showPlay = isVideo && !playing && (!autoplay || needsTap);
+
+  function playVideo() {
+    const video = videoRef.current;
+    if (!video) return;
+    video.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
+  }
+
   return (
     <article className="card">
-      <div className="img" onClick={() => setI((i + 1) % Math.max(imgs.length, 1))}>
-        <span className="initial">{p.name[0]}</span>
-        {imgs.length > 0 && (
-          <img src={imgs[i]} alt={p.name} onError={(e) => (e.currentTarget.style.display = "none")} />
+      <div className={"img" + (isVideo ? " video" : "")} ref={frameRef}>
+        {!first && <span className="initial">{p.name[0]}</span>}
+        {first?.type === "image" && (
+          <img src={first.url} alt={p.name} loading="lazy" decoding="async" onError={(event) => (event.currentTarget.style.display = "none")} />
         )}
-        {imgs.length > 1 && <em>{i + 1}/{imgs.length}</em>}
+        {isVideo && (
+          <video
+            ref={videoRef}
+            src={first.url}
+            muted={muted}
+            loop
+            playsInline
+            preload="metadata"
+            aria-label={`${p.name} video`}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onError={(event) => (event.currentTarget.style.display = "none")}
+          />
+        )}
+        <button
+          type="button"
+          className="media-open"
+          onClick={openViewer}
+          disabled={!media.length}
+          aria-label={media.length ? `View ${p.name} — ${media.length} ${media.length === 1 ? "item" : "items"}` : `${p.name} has no photos yet`}
+        >
+          {media.length > 0 && <span className="view-pill"><EyeIcon /> View</span>}
+        </button>
+        {isVideo && (
+          <button type="button" className="mute-btn" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Unmute video" : "Mute video"} aria-pressed={!muted}>
+            {muted ? <MuteIcon /> : <SoundIcon />}
+          </button>
+        )}
+        {isVideo && showPlay && (
+          <button type="button" className="play-btn" onClick={playVideo} aria-label={`Play ${p.name} video`}><PlayIcon /></button>
+        )}
+        {isVideo && <span className="media-badge">Video</span>}
+        {media.length > 1 && <em>{media.length} items</em>}
       </div>
       <div className="info">
-        <h3>{p.name}</h3>
+        <h3><button type="button" className="title-link" onClick={openViewer}>{p.name}</button></h3>
         <p className="cat">{p.category}</p>
         <p className="price">{naira(p.price)}</p>
-        <button disabled={p.soldOut} onClick={() => add(p.id)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
+        <div className="card-actions">
+          <button type="button" className="view-btn" disabled={!media.length} onClick={openViewer}>View</button>
+          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
+        </div>
       </div>
     </article>
   );
@@ -29,14 +126,27 @@ function Card({ p, add }) {
 
 export default function Shop({ data }) {
   const { products, site } = data;
+  const categories = site.categories?.length ? site.categories : [...new Set(products.map((product) => product.category).filter(Boolean))];
   const [cat, setCat] = useState("All");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
   const [cart, setCart] = useState([]);
+  const [cartReady, setCartReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "" });
   const [code, setCode] = useState("");
   const [mode, setMode] = useState("online");
+  const [payMethod, setPayMethod] = useState("transfer");
+  const [transfer, setTransfer] = useState(null);
+  const [transferState, setTransferState] = useState("idle");
+  const [transferMsg, setTransferMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [viewer, setViewer] = useState(null);
+  const viewing = viewer ? products.find((product) => product.id === viewer.productId) : null;
+  const viewingMedia = useMemo(() => (viewing ? normalizeMedia(viewing) : []), [viewing]);
 
   const add = (id) => {
     setCart((c) => (c.find((x) => x.id === id) ? c.map((x) => (x.id === id ? { ...x, qty: x.qty + 1 } : x)) : [...c, { id, qty: 1 }]));
@@ -45,33 +155,106 @@ export default function Shop({ data }) {
   const chg = (id, d) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: x.qty + d } : x)).filter((x) => x.qty > 0));
   const t = useMemo(() => price(cart, code, data), [cart, code]);
   const count = cart.reduce((s, x) => s + x.qty, 0);
-  const list = products.filter((p) => cat === "All" || p.category === cat);
+  const list = products.filter((product) => (cat === "All" || product.category === cat) && (!search.trim() || product.name.toLowerCase().includes(search.trim().toLowerCase())));
+  const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
+  const amountDue = mode === "pod" ? commitment : t.total;
+  const transferEligible = amountDue >= MIN_TRANSFER;
+  const activePayMethod = payMethod === "transfer" && !transferEligible ? "checkout" : payMethod;
+  const secondsLeft = transfer?.expiresAt ? Math.max(0, Math.floor((new Date(transfer.expiresAt).getTime() - now) / 1000)) : 0;
+  const timeLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.items)) {
+        const restored = saved.items
+          .filter((item) => item && typeof item.id === "string" && products.some((product) => product.id === item.id && !product.soldOut))
+          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)) }));
+        if (restored.length) setCart(restored);
+        if (typeof saved.code === "string") setCode(saved.code);
+      }
+    } catch {}
+    setCartReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    try { window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ items: cart, code })); } catch {}
+  }, [cart, code, cartReady]);
+
+  useEffect(() => {
+    if (!transfer || transferState !== "pending") return;
+    let cancelled = false;
+    async function check() {
+      try {
+        const r = await fetch(`/api/checkout/status?order=${encodeURIComponent(transfer.orderId)}`, { cache: "no-store" });
+        const d = await r.json();
+        if (cancelled) return;
+        if (d.status === "paid") { setTransferState("paid"); setCart([]); setMsg(""); }
+        else if (d.status === "expired") setTransferState("expired");
+        else if (d.status === "failed") { setTransferState("failed"); setTransferMsg(d.reason || "The transfer could not be confirmed."); }
+      } catch {}
+    }
+    check();
+    const id = setInterval(check, 5000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [transfer, transferState]);
+
+  useEffect(() => {
+    if (!transfer || transferState !== "pending") return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [transfer, transferState]);
 
   async function pay() {
     setMsg("");
     if (!f.name || !f.email || !f.phone || !f.address) return setMsg("Fill in your name, email, phone and address.");
+    if (activePayMethod === "transfer" && !transferEligible) return setMsg("Bank transfer needs a payment of at least ₦100. Pay by card or USSD instead.");
     setBusy(true);
     try {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: cart, code, mode }),
+        body: JSON.stringify({ ...f, items: cart, code, mode, paymentMethod: activePayMethod }),
       });
       const d = await r.json();
-      if (d.url) {
+      if (d.transfer) {
+        setTransfer(d.transfer);
+        setTransferState("pending");
+        setTransferMsg("");
+        setCopied(false);
+        setNow(Date.now());
+      } else if (d.url) {
         window.location.href = d.url;
       } else if (d.free) {
-        const text = "New VNESS order\n" + t.lines.map((l) => l.qty + " x " + l.name).join("\n") +
-          "\nTotal: " + naira(t.total) + " (pay on delivery)\nName: " + f.name + "\nPhone: " + f.phone + "\nAddress: " + f.address;
-        window.open("https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent(text), "_blank");
         setCart([]);
-        setMsg("Order sent on WhatsApp. We will confirm shortly.");
+        setMsg(`Order received${d.orderId ? ` (${d.orderId.slice(0, 8)})` : ""}. We will contact you to arrange delivery.`);
       } else setMsg(d.error || "Payment could not start. Try again.");
     } catch (e) {
       setMsg("Network error. Check your connection and try again.");
     }
     setBusy(false);
+  }
+
+  async function copyAccount() {
+    try {
+      await navigator.clipboard.writeText(transfer.accountNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setTransferMsg("Could not copy automatically. Select the account number and copy it.");
+    }
+  }
+
+  function resetTransfer() {
+    setTransfer(null);
+    setTransferState("idle");
+    setTransferMsg("");
+    setCopied(false);
   }
 
   return (
@@ -83,43 +266,92 @@ export default function Shop({ data }) {
       </div>
 
       <header>
-        <a className="logo" href="/">VNESS</a>
-        <nav>{cats.slice(1).map((c) => <a key={c} href="#shop" onClick={() => setCat(c)}>{c}</a>)}</nav>
+        <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
+        <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
+        <a className="account-link" href="/account">Account</a>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 
       <section className="hero">
-        <h1>Pieces worth noticing.</h1>
-        <p>Gold chains, rings, watches and clothing, chosen with care and delivered across Nigeria.</p>
-        <a className="btn" href="#shop">Shop the collection</a>
+        <div className="hero-copy">
+          <h1>Pieces worth noticing.</h1>
+          <p>Gold chains, rings, watches and clothing, chosen with care and delivered across Nigeria.</p>
+          <a className="btn" href="#shop">Shop the collection</a>
+        </div>
+        <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" />
       </section>
 
       <section id="shop" className="shop">
-        <div className="filters">
-          {cats.map((c) => (
-            <button key={c} className={c === cat ? "on" : ""} onClick={() => setCat(c)}>{c}</button>
-          ))}
+        <div className="shop-tools">
+          <div className="filters">
+            {["All", ...categories].map((category) => (
+              <button key={category} className={category === cat ? "on" : ""} onClick={() => { setCat(category); setPage(0); }}>{category}</button>
+            ))}
+          </div>
+          <label className="store-search">Search products<input type="search" value={search} placeholder="Search the collection" onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label>
         </div>
-        <div className="grid">{list.map((p) => <Card key={p.id} p={p} add={add} />)}</div>
+        <p className="result-count">{list.length} {list.length === 1 ? "product" : "products"}</p>
+        <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} onView={(index) => setViewer({ productId: product.id, index })} viewerOpen={!!viewer} />)}</div>
+        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><span>Page {page + 1} of {pageCount}</span><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
+        {list.length === 0 && <p className="empty-results">No products match your search.</p>}
       </section>
 
       <footer>
-        <span className="logo">VNESS</span>
+        <BrandLogo variant="full" className="footer-logo" alt="VNESS crest" />
         <p>© 2026 VNESS. Delivery across Nigeria. Pay by card, bank transfer or USSD with Paystack.</p>
+        {waLink && <a className="wa-link" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat with us on WhatsApp</a>}
       </footer>
 
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className={"drawer" + (open ? " show" : "")} aria-hidden={!open}>
-        <div className="dhead"><h2>Your cart</h2><button onClick={() => setOpen(false)}>Close</button></div>
-        {cart.length === 0 ? (
-          <p className="empty">Your cart is empty. Pick something from the collection.</p>
+        <div className="dhead"><h2>{transfer ? "Bank transfer" : "Your cart"}</h2><button onClick={() => setOpen(false)}>Close</button></div>
+        {transfer ? (
+          <div className="transfer" aria-live="polite">
+            {transferState === "paid" ? (
+              <>
+                <h3>Payment confirmed</h3>
+                <p className="ok">We received your transfer. Your order is saved and we will contact you to confirm delivery.</p>
+                <a className="btn full" href={`/success?order=${encodeURIComponent(transfer.orderId)}&reference=${encodeURIComponent(transfer.reference)}`}>View order</a>
+                <button className="ghost" onClick={() => { resetTransfer(); setOpen(false); }}>Continue shopping</button>
+              </>
+            ) : transferState === "expired" ? (
+              <>
+                <h3>Account expired</h3>
+                <p className="msg">This account number has expired. Get a new one to continue.</p>
+                <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Get a new account number"}</button>
+                <button className="ghost" onClick={() => { resetTransfer(); setPayMethod("checkout"); }}>Pay by card or USSD instead</button>
+              </>
+            ) : transferState === "failed" ? (
+              <>
+                <h3>Transfer not confirmed</h3>
+                <p className="msg">{transferMsg || "The transfer could not be confirmed."}</p>
+                <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Try again"}</button>
+                <button className="ghost" onClick={() => { resetTransfer(); setPayMethod("checkout"); }}>Pay by card or USSD instead</button>
+              </>
+            ) : (
+              <>
+                <h3>Transfer {naira(transfer.amount)}</h3>
+                <p className="transfer-amount">Send the exact amount to this Paystack account number:</p>
+                <div className="transfer-row"><span>Bank</span><strong>{transfer.bankName || "Paystack partner bank"}</strong></div>
+                <div className="transfer-row"><span>Account number</span><span className="transfer-account">{transfer.accountNumber}</span></div>
+                <div className="transfer-row"><span>Account name</span><strong>{transfer.accountName || "VNESS"}</strong></div>
+                <button type="button" className="transfer-copy" onClick={copyAccount}>{copied ? "Copied" : "Copy account number"}</button>
+                <p className="transfer-timer">Account expires in {timeLabel}. A different amount is rejected automatically.</p>
+                <p className="hint">We check for your transfer automatically. You can close this panel and come back before the account expires.</p>
+                {transferMsg && <p className="msg">{transferMsg}</p>}
+                <button className="ghost" onClick={resetTransfer}>Choose another payment method</button>
+              </>
+            )}
+          </div>
+        ) : cart.length === 0 ? (
+          <div className="empty"><BrandLogo variant="full" className="empty-logo" alt="" /><p>{msg || "Your cart is empty. Pick something from the collection."}</p>{msg && <p className="msg" role="status">Order received. No WhatsApp redirect was opened.</p>}</div>
         ) : (
           <>
             {t.lines.map((l) => (
               <div className="line" key={l.id}>
                 <div><strong>{l.name}</strong><small>{naira(l.price)}</small></div>
                 <div className="qty">
-                  <button onClick={() => chg(l.id, -1)}>−</button><span>{l.qty}</span><button onClick={() => chg(l.id, 1)}>+</button>
+                  <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(l.id, -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(l.id, 1)}>+</button>
                 </div>
               </div>
             ))}
@@ -133,17 +365,43 @@ export default function Shop({ data }) {
             <input placeholder="Full name" value={f.name} onChange={set("name")} />
             <input placeholder="Email" type="email" value={f.email} onChange={set("email")} />
             <input placeholder="Phone number" type="tel" value={f.phone} onChange={set("phone")} />
-            <textarea placeholder="Delivery address" rows="2" value={f.address} onChange={set("address")} />
+            <label className="field">
+              <span>Delivery address</span>
+              <textarea rows="3" placeholder="House number, street, area, city and state" value={f.address} onChange={set("address")} />
+            </label>
 
             <div className="modes">
-              <label><input type="radio" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
-              <label><input type="radio" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (pay {t.delivery ? naira(t.delivery) : "nothing"} now, {naira(t.total - t.delivery)} on arrival)</label>
+              <label><input type="radio" name="paymode" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
+              <label><input type="radio" name="paymode" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
+            </div>
+            <div className="pay-method">
+              <h3>Payment method</h3>
+              <p className="hint">Choose how you want to pay</p>
+              <div className="modes">
+                <label><input type="radio" name="paymethod" checked={activePayMethod === "checkout"} onChange={() => setPayMethod("checkout")} /> Card, USSD or bank transfer on Paystack</label>
+                <label><input type="radio" name="paymethod" checked={activePayMethod === "transfer"} disabled={!transferEligible} onChange={() => setPayMethod("transfer")} /> Bank transfer — get account number here</label>
+              </div>
+              {!transferEligible && <p className="hint">Paystack bank transfer needs at least ₦100. Pay by card or USSD, or increase the amount.</p>}
             </div>
             {msg && <p className="msg">{msg}</p>}
-            <button className="btn full" disabled={busy} onClick={pay}>{busy ? "Please wait..." : "Checkout with Paystack"}</button>
+            <button className="btn full" disabled={busy || (activePayMethod === "transfer" && !transferEligible)} onClick={pay}>
+              {busy ? "Please wait..." : activePayMethod === "transfer" ? "Get bank transfer account number" : "Checkout with Paystack"}
+            </button>
           </>
         )}
+        {waLink && <a className="wa-help" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat on WhatsApp</a>}
       </aside>
+      {waLink && <a className="wa-float" href={waLink} target="_blank" rel="noreferrer" aria-label="Chat with VNESS on WhatsApp"><WhatsAppIcon /> WhatsApp</a>}
+      {viewing && viewingMedia.length > 0 && (
+        <ProductViewer
+          key={viewing.id}
+          product={viewing}
+          media={viewingMedia}
+          startIndex={viewer.index}
+          onClose={() => setViewer(null)}
+          onAdd={() => { add(viewing.id); setViewer(null); }}
+        />
+      )}
     </>
   );
 }

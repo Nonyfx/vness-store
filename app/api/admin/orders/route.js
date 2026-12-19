@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { isAdmin } from "../../../../lib/auth";
+import { listOrders, updateOrder } from "../../../../lib/orders";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  try { return NextResponse.json({ orders: await listOrders() }); }
+  catch (error) { return NextResponse.json({ error: error.message }, { status: 503 }); }
+}
+
+export async function PATCH(req) {
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  try {
+    const body = await req.json();
+    const id = typeof body.id === "string" ? body.id.slice(0, 80) : "";
+    const status = ["confirmed", "processing", "shipped", "delivered", "cancelled"].includes(body.status) ? body.status : null;
+    if (!id || !status) return NextResponse.json({ error: "Invalid order update" }, { status: 400 });
+    const order = await updateOrder(id, { fulfillmentStatus: status });
+    return order ? NextResponse.json({ order }) : NextResponse.json({ error: "Order not found" }, { status: 404 });
+  } catch (error) { return NextResponse.json({ error: error.message }, { status: 500 }); }
+}

@@ -7,11 +7,12 @@ const sans = Manrope({ subsets: ["latin"], variable: "--sans" });
 export const metadata = {
   title: "VNESS | Jewelry, Watches and Fashion",
   description: "Necklaces, rings, watches and clothing, delivered across Nigeria.",
+  icons: { icon: "/icon.png", apple: "/brand/vness-logo.png" },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={serif.variable + " " + sans.variable}>
+    <html lang="en" className={serif.variable + " " + sans.variable + " bg-background"}>
       <body>{children}</body>
     </html>
   );

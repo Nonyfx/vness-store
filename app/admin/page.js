@@ -1,134 +1,160 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import OrdersPanel from "../../components/admin/OrdersPanel";
+import ProductsPanel from "../../components/admin/ProductsPanel";
+import { CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
+import BrandLogo from "../../components/BrandLogo";
+import { normalizeMedia, withMedia } from "../../lib/media";
 
-const CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
-
-async function shrink(file) {
-  const bmp = await createImageBitmap(file);
-  const s = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s);
-  c.height = Math.round(bmp.height * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
-}
+const SECTIONS = [
+  { id: "orders", label: "Orders", keywords: "orders order sales customers purchases buyers" },
+  { id: "products", label: "Products", keywords: "products product items catalog photos videos price sold out stock" },
+  { id: "notices", label: "Notice board", keywords: "notice board announcements messages banner ticker" },
+  { id: "delivery", label: "Delivery & contact", keywords: "delivery fee pay on delivery commitment whatsapp contact phone number" },
+  { id: "categories", label: "Product categories", keywords: "categories category collections" },
+  { id: "codes", label: "Discount codes", keywords: "discount codes coupon promo voucher" },
+];
 
 export default function Admin() {
   const [state, setState] = useState("loading");
-  const [pw, setPw] = useState("");
   const [d, setD] = useState(null);
   const [codes, setCodes] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [orderError, setOrderError] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState("orders");
+  const [jump, setJump] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const loaded = useRef(false);
 
   async function load() {
-    const r = await fetch("/api/admin/data");
-    if (r.status === 401) return setState("login");
-    const j = await r.json();
-    setD({ products: j.products, site: j.site });
-    setCodes(Object.entries(j.site.codes || {}).map(([code, v]) => ({ code, ...v })));
+    const response = await fetch("/api/admin/data");
+    if (response.status === 401) return setState("login");
+    const data = await response.json();
+    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site };
+    setD({ products: data.products.map(withMedia), site, storageAvailable: data.storageAvailable !== false });
+    setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
+    const ordersResponse = await fetch("/api/admin/orders");
+    const ordersData = await ordersResponse.json();
+    if (ordersResponse.ok) { setOrders(ordersData.orders || []); setOrderError(""); }
+    else setOrderError(ordersData.error || "Could not load orders.");
+    setDirty(false);
     setState("ready");
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (loaded.current) return;
+    loaded.current = true;
+    load();
+  }, []);
 
-  async function login() {
-    const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) { setMsg(""); load(); } else setMsg("Wrong password.");
-  }
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
-  const upP = (i, patch) => setD((x) => ({ ...x, products: x.products.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
-  const upS = (patch) => setD((x) => ({ ...x, site: { ...x.site, ...patch } }));
-  const upC = (i, patch) => setCodes((c) => c.map((x, k) => (k === i ? { ...x, ...patch } : x)));
-
-  async function upload(i, files) {
-    setMsg("Uploading photos...");
-    for (const f of Array.from(files)) {
-      try {
-        const blob = await shrink(f);
-        const r = await fetch("/api/admin/upload?filename=" + encodeURIComponent(f.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", body: blob });
-        const j = await r.json();
-        if (!j.url) throw new Error(j.error);
-        setD((x) => ({ ...x, products: x.products.map((p, k) => (k === i ? { ...p, images: [...p.images, j.url] } : p)) }));
-      } catch (e) { return setMsg(e.message || "Upload failed."); }
-    }
-    setMsg("Photos added. Press Save changes to publish.");
-  }
+  const upP = (index, patch) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, ...patch } : product) })); };
+  const upS = (patch) => { setDirty(true); setD((current) => ({ ...current, site: { ...current.site, ...patch } })); };
+  const upC = (index, patch) => { setDirty(true); setCodes((current) => current.map((code, key) => key === index ? { ...code, ...patch } : code)); };
+  const appendMedia = (index, type, url) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? withMedia({ ...product, media: [...normalizeMedia(product), { type, url }] }) : product) })); };
+  const removeMedia = (index, mediaIndex) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? withMedia({ ...product, media: normalizeMedia(product).filter((_, i) => i !== mediaIndex) }) : product) })); };
+  const makeCover = (index, mediaIndex) => { setDirty(true); setD((current) => ({ ...current, products: current.products.map((product, key) => { if (key !== index) return product; const media = normalizeMedia(product); const item = media[mediaIndex]; if (!item) return product; return withMedia({ ...product, media: [item, ...media.filter((_, i) => i !== mediaIndex)] }); }) })); };
+  const addProduct = () => { setDirty(true); setD((current) => ({ ...current, products: [{ id: "p" + Date.now(), name: "", category: current.site.categories[0], price: 0, commitmentFee: null, images: [], videos: [], media: [] }, ...current.products] })); setTab("products"); };
+  const deleteProduct = (index) => { setDirty(true); setD((current) => ({ ...current, products: current.products.filter((_, key) => key !== index) })); };
 
   async function save() {
     setBusy(true);
-    const site = { ...d.site, codes: Object.fromEntries(codes.filter((c) => c.code).map((c) => [c.code, { type: c.type, value: c.value, expires: c.expires }])) };
-    const r = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
-    const j = await r.json();
-    setMsg(r.ok ? "Saved. Your store is updated." : j.error || "Could not save.");
-    setBusy(false);
+    const site = {
+      ...d.site,
+      categories: d.site.categories.map((category) => category.trim()).filter(Boolean),
+      codes: Object.fromEntries(codes.filter((code) => code.code).map(({ code, type, value, expires }) => [code, { type, value, expires }])),
+    };
+    try {
+      const response = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
+      const result = await response.json();
+      if (response.ok) setDirty(false);
+      setMsg(response.ok ? "Saved. Your store is updated." : result.error || "Could not save.");
+    } catch {
+      setMsg("Save failed because the server could not be reached. Keep this page open and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setFulfillment(order, status) {
+    const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status }) });
+    const result = await response.json();
+    if (!response.ok) return setMsg(result.error || "Could not update order.");
+    setOrders((current) => current.map((item) => item.id === order.id ? result.order : item));
+  }
+
+  const matches = useMemo(() => {
+    const query = jump.trim().toLowerCase();
+    if (!query) return [];
+    return SECTIONS.filter((section) => `${section.label} ${section.keywords}`.toLowerCase().includes(query));
+  }, [jump]);
+
+  function go(id) {
+    setTab(id);
+    setJump("");
+    window.scrollTo({ top: 0 });
   }
 
   if (state === "loading") return <main className="adm"><p>Loading...</p></main>;
   if (state === "login") return (
     <main className="adm narrow">
+      <BrandLogo variant="full" className="admin-logo" alt="" />
       <h1>VNESS admin</h1>
-      <input type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && login()} />
-      <button className="btn" onClick={login}>Log in</button>
-      {msg && <p className="msg">{msg}</p>}
+      <p className="hint">Sign in with the verified email assigned to the store administrator.</p>
+      <a className="btn" href="/account?next=%2Fadmin">Sign in</a>
+      <a className="account-muted" href="/">Back to the store</a>
     </main>
   );
 
   const { products, site } = d;
+  const counts = { orders: orders.length, products: products.length };
+
   return (
     <main className="adm">
-      <div className="abar">
-        <h1>VNESS admin</h1>
-        <span className="amsg">{msg}</span>
-        <a href="/" target="_blank">View store</a>
-        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
-      </div>
-
-      <h2>Products</h2>
-      {products.map((p, i) => (
-        <div className="prow" key={p.id}>
-          <div className="pimgs">
-            {p.images.map((u, k) => (
-              <div className="thumb" key={u}>
-                <img src={u} alt="" />
-                <button title="Remove photo" onClick={() => upP(i, { images: p.images.filter((_, j) => j !== k) })}>×</button>
-              </div>
+      <div className="ahead">
+        <div className="abar">
+          <h1><BrandLogo variant="emblem" className="admin-bar-logo" alt="" /> VNESS admin</h1>
+          <span className="amsg" role="status">{msg}</span>
+          {dirty && <span className="adirty">Unsaved changes</span>}
+          <a href="/" target="_blank" rel="noreferrer">View store</a>
+          <a href="/account">Account</a>
+          <button className="btn" disabled={busy || !d.storageAvailable} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
+        </div>
+        <div className="anav">
+          <form className="ajump" onSubmit={(event) => { event.preventDefault(); if (matches[0]) go(matches[0].id); }}>
+            <input type="search" value={jump} onChange={(event) => setJump(event.target.value)} placeholder="Search admin: orders, products, discount..." aria-label="Search admin sections" />
+          </form>
+          {jump.trim() && (
+            <div className="ajump-results" role="status">
+              {matches.length
+                ? matches.map((section) => <button key={section.id} type="button" onClick={() => go(section.id)}>{section.label}</button>)
+                : <span>No section matches that search.</span>}
+            </div>
+          )}
+          <div className="atabs" role="tablist" aria-label="Admin sections">
+            {SECTIONS.map((section) => (
+              <button key={section.id} type="button" role="tab" aria-selected={tab === section.id} className={tab === section.id ? "on" : ""} onClick={() => go(section.id)}>
+                {section.label}{counts[section.id] != null && <span className="count">({counts[section.id]})</span>}
+              </button>
             ))}
-            <label className="addph">+ Photo<input type="file" accept="image/*" multiple hidden onChange={(e) => upload(i, e.target.files)} /></label>
-          </div>
-          <div className="pf">
-            <input value={p.name} placeholder="Product name" onChange={(e) => upP(i, { name: e.target.value })} />
-            <select value={p.category} onChange={(e) => upP(i, { category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
-            <input type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(e) => upP(i, { price: Number(e.target.value) })} />
-            <label className="chk"><input type="checkbox" checked={!!p.soldOut} onChange={(e) => upP(i, { soldOut: e.target.checked })} /> Sold out</label>
-            <button className="del" onClick={() => confirm("Delete " + p.name + "?") && setD((x) => ({ ...x, products: x.products.filter((_, k) => k !== i) }))}>Delete</button>
           </div>
         </div>
-      ))}
-      <button className="ghost" onClick={() => setD((x) => ({ ...x, products: [{ id: "p" + Date.now(), name: "", category: "Necklaces", price: 0, images: [] }, ...x.products] }))}>+ Add product</button>
-
-      <h2>Notice board</h2>
-      <p className="hint">One message per line. They slide across the top of the store.</p>
-      <textarea rows="4" value={site.notices.join("\n")} onChange={(e) => upS({ notices: e.target.value.split("\n") })} />
-
-      <h2>Delivery and contact</h2>
-      <div className="two">
-        <label>Delivery fee (₦)<input type="number" min="0" value={site.deliveryFee} onChange={(e) => upS({ deliveryFee: Number(e.target.value) })} /></label>
-        <label>Free delivery from (₦)<input type="number" min="0" value={site.freeDeliveryFrom} onChange={(e) => upS({ freeDeliveryFrom: Number(e.target.value) })} /></label>
-        <label>WhatsApp number (like 2348012345678)<input value={site.whatsapp} onChange={(e) => upS({ whatsapp: e.target.value })} /></label>
       </div>
+      {!d.storageAvailable && <p className="storage-warning" role="alert">Store database is not responding in this environment. Your edits cannot be saved yet. Check the connected Neon database, then reload this page.</p>}
 
-      <h2>Discount codes</h2>
-      {codes.map((c, i) => (
-        <div className="crow" key={i}>
-          <input placeholder="CODE" value={c.code} onChange={(e) => upC(i, { code: e.target.value.toUpperCase() })} />
-          <select value={c.type} onChange={(e) => upC(i, { type: e.target.value })}><option value="percent">% off</option><option value="fixed">₦ off</option></select>
-          <input type="number" min="0" value={c.value} onChange={(e) => upC(i, { value: Number(e.target.value) })} />
-          <input type="date" value={c.expires || ""} onChange={(e) => upC(i, { expires: e.target.value })} />
-          <button className="del" onClick={() => setCodes((x) => x.filter((_, k) => k !== i))}>Remove</button>
-        </div>
-      ))}
-      <button className="ghost" onClick={() => setCodes((c) => [...c, { code: "", type: "percent", value: 10, expires: "" }])}>+ Add code</button>
-      <p className="hint">The date is the last day the code works. Leave it empty for no expiry.</p>
+      {tab === "orders" && <OrdersPanel orders={orders} error={orderError} onFulfillment={setFulfillment} />}
+      {tab === "products" && <ProductsPanel products={products} categories={site.categories} site={site} onChange={upP} onDelete={deleteProduct} onAdd={addProduct} onAppendMedia={appendMedia} onRemoveMedia={removeMedia} onMakeCover={makeCover} />}
+      {tab === "notices" && <NoticePanel site={site} onSiteChange={upS} />}
+      {tab === "delivery" && <DeliveryPanel site={site} onSiteChange={upS} />}
+      {tab === "categories" && <CategoriesPanel site={site} onSiteChange={upS} />}
+      {tab === "codes" && <DiscountCodesPanel codes={codes} onCodeChange={upC} onAddCode={() => { setDirty(true); setCodes((current) => [...current, { code: "", type: "percent", value: 10, expires: "" }]); }} onRemoveCode={(index) => { setDirty(true); setCodes((current) => current.filter((_, key) => key !== index)); }} />}
     </main>
   );
 }
