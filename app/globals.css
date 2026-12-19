@@ -1,4 +1,4 @@
-:root{--bg:#0c0b09;--panel:#15130f;--line:#2b2820;--ivory:#f3ece0;--muted:#9a9283;--gold:#c9a24b;--gold2:#e0bd6a}
+:root{--bg:#0c0b09;--panel:#15130f;--line:#2b2820;--ivory:#f3ece0;--muted:#b7ad9d;--gold:#c9a24b;--gold2:#e0bd6a}
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ivory);font-family:var(--sans),sans-serif;line-height:1.6}
@@ -106,6 +106,14 @@ footer .logo{display:block;margin-bottom:10px;font-size:24px}
 .order-status{max-width:240px;margin-top:6px}
 .order-reference{font-size:13px;color:var(--muted)}
 @media(max-width:640px){.admin-filters{grid-template-columns:1fr}.order-head{align-items:flex-start;flex-direction:column}.pagination{gap:10px}.shop-tools{align-items:stretch}}
+.adm input,.adm select,.adm textarea{color:var(--ivory);color-scheme:dark}
+.adm select option{background:var(--panel);color:var(--ivory)}
+.adm input::placeholder,.adm textarea::placeholder{color:var(--muted);opacity:1}
+.storage-warning{border:1px solid var(--gold);background:var(--panel);color:var(--gold2);padding:12px 14px;margin:14px 0;font-size:14px}
+.thumb-error img{visibility:hidden}
+.thumb-error::after{content:"Image unavailable";position:absolute;inset:0;display:grid;place-items:center;padding:6px;background:var(--panel);color:var(--muted);font-size:11px;text-align:center}
+.adm button:disabled{cursor:not-allowed;opacity:.55}
+
 
 .account-link{color:var(--gold);font-size:14px;white-space:nowrap}
 .account-page{min-height:75vh;display:flex;justify-content:center;padding:8vh 6% 12vh}

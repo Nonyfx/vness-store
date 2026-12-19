@@ -7,8 +7,10 @@ async function shrink(file) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * scale);
   canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Your browser could not prepare this image. Try another photo.");
+  context.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Your browser could not prepare this image. Try another photo.")), "image/jpeg", 0.85));
 }
 
 const naira = (amount) => `₦${Number(amount || 0).toLocaleString("en-NG")}`;
@@ -31,7 +33,7 @@ export default function Admin() {
     if (response.status === 401) return setState("login");
     const data = await response.json();
     const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site };
-    setD({ products: data.products, site });
+    setD({ products: data.products, site, storageAvailable: data.storageAvailable !== false });
     setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
     const ordersResponse = await fetch("/api/admin/orders");
     const ordersData = await ordersResponse.json();
@@ -50,9 +52,9 @@ export default function Admin() {
     for (const file of Array.from(files)) {
       try {
         const blob = await shrink(file);
-        const response = await fetch("/api/admin/upload?filename=" + encodeURIComponent(file.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", body: blob });
+        const response = await fetch("/api/admin/upload?filename=" + encodeURIComponent(file.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
         const result = await response.json();
-        if (!result.url) throw new Error(result.error);
+        if (!response.ok || !result.url) throw new Error(result.error || "Image upload failed. Try again.");
         setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, images: [...(product.images || []), result.url] } : product) }));
       } catch (error) { return setMsg(error.message || "Upload failed."); }
     }
@@ -66,10 +68,15 @@ export default function Admin() {
       categories: d.site.categories.map((category) => category.trim()).filter(Boolean),
       codes: Object.fromEntries(codes.filter((code) => code.code).map(({ code, type, value, expires }) => [code, { type, value, expires }])),
     };
-    const response = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
-    const result = await response.json();
-    setMsg(response.ok ? "Saved. Your store is updated." : result.error || "Could not save.");
-    setBusy(false);
+    try {
+      const response = await fetch("/api/admin/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: d.products, site }) });
+      const result = await response.json();
+      setMsg(response.ok ? "Saved. Your store is updated." : result.error || "Could not save.");
+    } catch {
+      setMsg("Save failed because the server could not be reached. Keep this page open and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function setFulfillment(order, status) {
@@ -108,8 +115,9 @@ export default function Admin() {
         <h1>VNESS admin</h1><span className="amsg" role="status">{msg}</span>
         <a href="/" target="_blank" rel="noreferrer">View store</a>
         <a href="/account">Account</a>
-        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
+        <button className="btn" disabled={busy || !d.storageAvailable} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
       </div>
+      {!d.storageAvailable && <p className="storage-warning" role="alert">Store database is not responding in this environment. Your edits cannot be saved yet. Check the connected Neon database, then reload this page.</p>}
 
       <h2>Orders <span className="hint">({orders.length})</span></h2>
       {orderError ? <p className="msg" role="status">{orderError}</p> : orders.length === 0 ? <p className="hint">No saved orders yet. New orders appear here after checkout.</p> : (
@@ -136,8 +144,8 @@ export default function Admin() {
       {pageProducts.map(({ product: p, index: i }) => (
         <div className="prow" key={p.id}>
           <div className="pimgs">
-            {(p.images || []).map((url, key) => <div className="thumb" key={url}><img src={url} alt={`${p.name} product view ${key + 1}`} /><button title="Remove photo" aria-label={`Remove photo ${key + 1}`} onClick={() => upP(i, { images: p.images.filter((_, imageIndex) => imageIndex !== key) })}>×</button></div>)}
-            <label className="addph">+ Photo<input aria-label="Add product photos" type="file" accept="image/*" multiple hidden onChange={(event) => upload(i, event.target.files)} /></label>
+            {(p.images || []).map((url, key) => <div className="thumb" key={url}><img src={url} alt={`${p.name} product view ${key + 1}`} onError={(event) => event.currentTarget.parentElement.classList.add("thumb-error")} /><button title="Remove photo" aria-label={`Remove photo ${key + 1}`} onClick={() => upP(i, { images: p.images.filter((_, imageIndex) => imageIndex !== key) })}>×</button></div>)}
+            <label className="addph">+ Photo<input aria-label="Add product photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => { upload(i, event.target.files); event.target.value = ""; }} /></label>
           </div>
           <div className="pf">
             <input aria-label="Product name" value={p.name} placeholder="Product name" onChange={(event) => upP(i, { name: event.target.value })} />

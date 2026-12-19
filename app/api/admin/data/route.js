@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "../../../../lib/auth";
-import { getData, PRODUCT_CATALOG_VERSION, saveData } from "../../../../lib/store";
+import { getData, PRODUCT_CATALOG_VERSION, saveData, storeStorageAvailable } from "../../../../lib/store";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
@@ -8,7 +8,7 @@ const num = (v) => Math.max(0, Math.round(Number(v) || 0));
 
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
-  return NextResponse.json(await getData());
+  return NextResponse.json({ ...(await getData()), storageAvailable: await storeStorageAvailable() });
 }
 
 export async function POST(req) {
