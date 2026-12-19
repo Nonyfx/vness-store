@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../lib/neon-auth-client";
+import BrandLogo from "./BrandLogo";
 
 const friendlyError = "We couldn’t complete that request. Check the details and try again.";
 
@@ -95,6 +96,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
       <main className="account-page">
         <section className="account-panel">
           <div className="account-heading">
+            <BrandLogo variant="emblem" className="account-logo" alt="" />
             <p className="account-kicker">VNESS ACCOUNT</p>
             <h1>{isAdmin ? "Store administrator" : "Your account"}</h1>
             <p className="account-muted">Signed in as {user.email}</p>
@@ -143,6 +145,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
     <main className="account-page">
       <section className="account-panel account-auth-panel">
         <a className="account-back" href="/">← Back to VNESS</a>
+        <BrandLogo variant="emblem" className="account-logo" alt="" />
         <p className="account-kicker">VNESS ACCOUNT</p>
         <h1>{mode === "verify" ? "Verify your email" : "Welcome back"}</h1>
         <p className="account-muted">

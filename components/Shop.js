@@ -4,6 +4,7 @@ import { price } from "../lib/pricing";
 import { CART_STORAGE_KEY } from "../lib/cart-storage";
 import { whatsappLink } from "../lib/whatsapp";
 import WhatsAppIcon from "./WhatsAppIcon";
+import BrandLogo from "./BrandLogo";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
@@ -53,7 +54,7 @@ export default function Shop({ data }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "" });
   const [code, setCode] = useState("");
   const [mode, setMode] = useState("online");
-  const [payMethod, setPayMethod] = useState("checkout");
+  const [payMethod, setPayMethod] = useState("transfer");
   const [transfer, setTransfer] = useState(null);
   const [transferState, setTransferState] = useState("idle");
   const [transferMsg, setTransferMsg] = useState("");
@@ -75,6 +76,7 @@ export default function Shop({ data }) {
   const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
   const amountDue = mode === "pod" ? commitment : t.total;
   const transferEligible = amountDue >= MIN_TRANSFER;
+  const activePayMethod = payMethod === "transfer" && !transferEligible ? "checkout" : payMethod;
   const secondsLeft = transfer?.expiresAt ? Math.max(0, Math.floor((new Date(transfer.expiresAt).getTime() - now) / 1000)) : 0;
   const timeLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -126,13 +128,13 @@ export default function Shop({ data }) {
   async function pay() {
     setMsg("");
     if (!f.name || !f.email || !f.phone || !f.address) return setMsg("Fill in your name, email, phone and address.");
-    if (payMethod === "transfer" && !transferEligible) return setMsg("Bank transfer needs a payment of at least ₦100. Pay by card or USSD instead.");
+    if (activePayMethod === "transfer" && !transferEligible) return setMsg("Bank transfer needs a payment of at least ₦100. Pay by card or USSD instead.");
     setBusy(true);
     try {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: cart, code, mode, paymentMethod: payMethod }),
+        body: JSON.stringify({ ...f, items: cart, code, mode, paymentMethod: activePayMethod }),
       });
       const d = await r.json();
       if (d.transfer) {
@@ -179,16 +181,19 @@ export default function Shop({ data }) {
       </div>
 
       <header>
-        <a className="logo" href="/">VNESS</a>
+        <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
         <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
         <a className="account-link" href="/account">Account</a>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 
       <section className="hero">
-        <h1>Pieces worth noticing.</h1>
-        <p>Gold chains, rings, watches and clothing, chosen with care and delivered across Nigeria.</p>
-        <a className="btn" href="#shop">Shop the collection</a>
+        <div className="hero-copy">
+          <h1>Pieces worth noticing.</h1>
+          <p>Gold chains, rings, watches and clothing, chosen with care and delivered across Nigeria.</p>
+          <a className="btn" href="#shop">Shop the collection</a>
+        </div>
+        <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" />
       </section>
 
       <section id="shop" className="shop">
@@ -207,7 +212,7 @@ export default function Shop({ data }) {
       </section>
 
       <footer>
-        <span className="logo">VNESS</span>
+        <BrandLogo variant="full" className="footer-logo" alt="VNESS crest" />
         <p>© 2026 VNESS. Delivery across Nigeria. Pay by card, bank transfer or USSD with Paystack.</p>
         {waLink && <a className="wa-link" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat with us on WhatsApp</a>}
       </footer>
@@ -254,7 +259,7 @@ export default function Shop({ data }) {
             )}
           </div>
         ) : cart.length === 0 ? (
-          <div className="empty"><p>{msg || "Your cart is empty. Pick something from the collection."}</p>{msg && <p className="msg" role="status">Order received. No WhatsApp redirect was opened.</p>}</div>
+          <div className="empty"><BrandLogo variant="full" className="empty-logo" alt="" /><p>{msg || "Your cart is empty. Pick something from the collection."}</p>{msg && <p className="msg" role="status">Order received. No WhatsApp redirect was opened.</p>}</div>
         ) : (
           <>
             {t.lines.map((l) => (
@@ -281,14 +286,18 @@ export default function Shop({ data }) {
               <label><input type="radio" name="paymode" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
               <label><input type="radio" name="paymode" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
             </div>
-            <div className="modes">
-              <label><input type="radio" name="paymethod" checked={payMethod === "checkout"} onChange={() => setPayMethod("checkout")} /> Card, USSD or bank transfer on Paystack</label>
-              <label><input type="radio" name="paymethod" checked={payMethod === "transfer"} disabled={!transferEligible} onChange={() => setPayMethod("transfer")} /> Bank transfer — get account number here</label>
+            <div className="pay-method">
+              <h3>Payment method</h3>
+              <p className="hint">Choose how you want to pay</p>
+              <div className="modes">
+                <label><input type="radio" name="paymethod" checked={activePayMethod === "checkout"} onChange={() => setPayMethod("checkout")} /> Card, USSD or bank transfer on Paystack</label>
+                <label><input type="radio" name="paymethod" checked={activePayMethod === "transfer"} disabled={!transferEligible} onChange={() => setPayMethod("transfer")} /> Bank transfer — get account number here</label>
+              </div>
+              {!transferEligible && <p className="hint">Paystack bank transfer needs at least ₦100. Pay by card or USSD, or increase the amount.</p>}
             </div>
-            {!transferEligible && <p className="hint">Paystack bank transfer needs at least ₦100. Pay by card or USSD, or increase the amount.</p>}
             {msg && <p className="msg">{msg}</p>}
-            <button className="btn full" disabled={busy || (payMethod === "transfer" && !transferEligible)} onClick={pay}>
-              {busy ? "Please wait..." : payMethod === "transfer" ? "Get bank transfer account number" : "Checkout with Paystack"}
+            <button className="btn full" disabled={busy || (activePayMethod === "transfer" && !transferEligible)} onClick={pay}>
+              {busy ? "Please wait..." : activePayMethod === "transfer" ? "Get bank transfer account number" : "Checkout with Paystack"}
             </button>
           </>
         )}

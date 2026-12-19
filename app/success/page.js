@@ -1,4 +1,5 @@
 import ClearCart from "../../components/ClearCart";
+import BrandLogo from "../../components/BrandLogo";
 import { verifyOrderPayment } from "../../lib/orders";
 import { getData } from "../../lib/store";
 import { whatsappLink } from "../../lib/whatsapp";
@@ -19,6 +20,7 @@ export default async function Success({ searchParams }) {
 
   return (
     <main className="success">
+      <BrandLogo variant="full" className="success-logo" alt="VNESS crest" />
       {orderId && <ClearCart />}
       {paymentState === "paid" ? (
         <><h1>Payment confirmed</h1><p>Your VNESS order is saved. We will contact you to confirm delivery.</p></>

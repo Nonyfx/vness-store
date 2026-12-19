@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import OrdersPanel from "../../components/admin/OrdersPanel";
 import ProductsPanel from "../../components/admin/ProductsPanel";
 import { CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
+import BrandLogo from "../../components/BrandLogo";
 
 const SECTIONS = [
   { id: "orders", label: "Orders", keywords: "orders order sales customers purchases buyers" },
@@ -102,6 +103,7 @@ export default function Admin() {
   if (state === "loading") return <main className="adm"><p>Loading...</p></main>;
   if (state === "login") return (
     <main className="adm narrow">
+      <BrandLogo variant="full" className="admin-logo" alt="" />
       <h1>VNESS admin</h1>
       <p className="hint">Sign in with the verified email assigned to the store administrator.</p>
       <a className="btn" href="/account?next=%2Fadmin">Sign in</a>
@@ -116,7 +118,7 @@ export default function Admin() {
     <main className="adm">
       <div className="ahead">
         <div className="abar">
-          <h1>VNESS admin</h1>
+          <h1><BrandLogo variant="emblem" className="admin-bar-logo" alt="" /> VNESS admin</h1>
           <span className="amsg" role="status">{msg}</span>
           {dirty && <span className="adirty">Unsaved changes</span>}
           <a href="/" target="_blank" rel="noreferrer">View store</a>
