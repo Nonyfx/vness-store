@@ -28,6 +28,7 @@ export async function POST(req) {
       commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
       soldOut: !!p.soldOut,
       images: (p.images || []).map(String).filter((u) => u.startsWith("/") || u.startsWith("https://")),
+      videos: (p.videos || []).map(String).filter((u) => u.startsWith("/") || u.startsWith("https://")),
     }));
     const codes = {};
     for (const [k, v] of Object.entries(s.codes || {})) {

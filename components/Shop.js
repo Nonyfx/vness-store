@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import { price } from "../lib/pricing";
+import { CART_STORAGE_KEY } from "../lib/cart-storage";
+import { whatsappLink } from "../lib/whatsapp";
+import WhatsAppIcon from "./WhatsAppIcon";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
@@ -8,15 +11,25 @@ const MIN_TRANSFER = 100;
 
 function Card({ p, add }) {
   const [i, setI] = useState(0);
-  const imgs = p.images || [];
+  const media = [
+    ...(p.images || []).map((url) => ({ type: "image", url })),
+    ...(p.videos || []).map((url) => ({ type: "video", url })),
+  ];
+  const index = media.length ? i % media.length : 0;
+  const current = media[index] || null;
+  const advance = () => { if (media.length > 1 && current?.type === "image") setI((value) => (value + 1) % media.length); };
   return (
     <article className="card">
-      <div className="img" onClick={() => setI((i + 1) % Math.max(imgs.length, 1))}>
-        <span className="initial">{p.name[0]}</span>
-        {imgs.length > 0 && (
-          <img src={imgs[i]} alt={p.name} loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
+      <div className={"img" + (current?.type === "video" ? " video" : "")} onClick={advance}>
+        {!current && <span className="initial">{p.name[0]}</span>}
+        {current?.type === "image" && (
+          <img src={current.url} alt={p.name} loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
         )}
-        {imgs.length > 1 && <em>{i + 1}/{imgs.length}</em>}
+        {current?.type === "video" && (
+          <video key={current.url} src={current.url} controls playsInline preload="metadata" aria-label={`${p.name} video`} onClick={(event) => event.stopPropagation()} />
+        )}
+        {current?.type === "video" && <span className="media-badge">Video</span>}
+        {media.length > 1 && <em>{index + 1}/{media.length}</em>}
       </div>
       <div className="info">
         <h3>{p.name}</h3>
@@ -35,6 +48,7 @@ export default function Shop({ data }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [cart, setCart] = useState([]);
+  const [cartReady, setCartReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "" });
   const [code, setCode] = useState("");
@@ -64,6 +78,26 @@ export default function Shop({ data }) {
   const secondsLeft = transfer?.expiresAt ? Math.max(0, Math.floor((new Date(transfer.expiresAt).getTime() - now) / 1000)) : 0;
   const timeLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.items)) {
+        const restored = saved.items
+          .filter((item) => item && typeof item.id === "string" && products.some((product) => product.id === item.id && !product.soldOut))
+          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)) }));
+        if (restored.length) setCart(restored);
+        if (typeof saved.code === "string") setCode(saved.code);
+      }
+    } catch {}
+    setCartReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    try { window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ items: cart, code })); } catch {}
+  }, [cart, code, cartReady]);
 
   useEffect(() => {
     if (!transfer || transferState !== "pending") return;
@@ -175,6 +209,7 @@ export default function Shop({ data }) {
       <footer>
         <span className="logo">VNESS</span>
         <p>© 2026 VNESS. Delivery across Nigeria. Pay by card, bank transfer or USSD with Paystack.</p>
+        {waLink && <a className="wa-link" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat with us on WhatsApp</a>}
       </footer>
 
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
@@ -257,7 +292,9 @@ export default function Shop({ data }) {
             </button>
           </>
         )}
+        {waLink && <a className="wa-help" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat on WhatsApp</a>}
       </aside>
+      {waLink && <a className="wa-float" href={waLink} target="_blank" rel="noreferrer" aria-label="Chat with VNESS on WhatsApp"><WhatsAppIcon /> WhatsApp</a>}
     </>
   );
 }
