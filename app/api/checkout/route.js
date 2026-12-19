@@ -4,6 +4,7 @@ import { price } from "../../../lib/pricing";
 import { getData } from "../../../lib/store";
 import { getSession } from "../../../lib/auth";
 import { getPaystackSecret, ordersAvailable, saveOrder, sendOrderEmails, updateOrder } from "../../../lib/orders";
+import { publicOrigin } from "../../../lib/site-url";
 export const dynamic = "force-dynamic";
 
 const clean = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -61,7 +62,7 @@ export async function POST(req) {
     await updateOrder(id, { status: "payment_not_configured" });
     return NextResponse.json({ error: "Paystack is not configured. Please contact the store owner." }, { status: 503 });
   }
-  const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+  const base = publicOrigin(req);
   const metadata = {
     order_id: id, customer: name, phone, address,
     mode: mode === "pod" ? "Pay on delivery commitment fee" : "Paid in full online",
