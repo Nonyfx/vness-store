@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { price } from "../../../lib/pricing";
 import { getData } from "../../../lib/store";
+import { getSession } from "../../../lib/auth";
 import { getPaystackSecret, ordersAvailable, saveOrder, sendOrderEmails, updateOrder } from "../../../lib/orders";
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,12 @@ export async function POST(req) {
   let b;
   try { b = await req.json(); } catch { return NextResponse.json({ error: "Invalid checkout details." }, { status: 400 }); }
   const name = clean(b.name, 120);
-  const email = clean(b.email, 254).toLowerCase();
+  const submittedEmail = clean(b.email, 254).toLowerCase();
   const phone = clean(b.phone, 40);
   const address = clean(b.address, 500);
+  const session = await getSession();
+  const verifiedUser = session?.user?.emailVerified ? session.user : null;
+  const email = verifiedUser?.email?.trim().toLowerCase() || submittedEmail;
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !address)
     return NextResponse.json({ error: "Enter your name, a valid email, phone and delivery address." }, { status: 400 });
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 50 || b.items.some((item) => !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 20 || typeof item.id !== "string"))
@@ -34,7 +38,7 @@ export async function POST(req) {
   const order = {
     id, reference,
     createdAt: new Date().toISOString(),
-    customer: { name, email, phone, address },
+    customer: { name, email, phone, address, ...(verifiedUser ? { userId: verifiedUser.id } : {}) },
     items: lines.map(({ id: productId, name: productName, price: itemPrice, qty }) => ({ id: productId, name: productName, price: itemPrice, qty })),
     subtotal, discount, delivery, total,
     mode, amountDue, amountPaid: 0,

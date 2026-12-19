@@ -88,6 +88,7 @@ export default function Shop({ data }) {
       <header>
         <a className="logo" href="/">VNESS</a>
         <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
+        <a className="account-link" href="/account">Account</a>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 

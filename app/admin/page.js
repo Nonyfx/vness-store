@@ -16,7 +16,6 @@ const PAGE_SIZE = 25;
 
 export default function Admin() {
   const [state, setState] = useState("loading");
-  const [pw, setPw] = useState("");
   const [d, setD] = useState(null);
   const [codes, setCodes] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -41,11 +40,6 @@ export default function Admin() {
     setState("ready");
   }
   useEffect(() => { load(); }, []);
-
-  async function login() {
-    const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (response.ok) { setMsg(""); load(); } else setMsg("Wrong password.");
-  }
 
   const upP = (index, patch) => setD((current) => ({ ...current, products: current.products.map((product, key) => key === index ? { ...product, ...patch } : product) }));
   const upS = (patch) => setD((current) => ({ ...current, site: { ...current.site, ...patch } }));
@@ -101,9 +95,9 @@ export default function Admin() {
   if (state === "login") return (
     <main className="adm narrow">
       <h1>VNESS admin</h1>
-      <label>Admin password<input type="password" placeholder="Admin password" value={pw} onChange={(event) => setPw(event.target.value)} onKeyDown={(event) => event.key === "Enter" && login()} /></label>
-      <button className="btn" onClick={login}>Log in</button>
-      {msg && <p className="msg">{msg}</p>}
+      <p className="hint">Sign in with the verified email assigned to the store administrator.</p>
+      <a className="btn" href="/account?next=%2Fadmin">Sign in</a>
+      <a className="account-muted" href="/">Back to the store</a>
     </main>
   );
 
@@ -113,6 +107,7 @@ export default function Admin() {
       <div className="abar">
         <h1>VNESS admin</h1><span className="amsg" role="status">{msg}</span>
         <a href="/" target="_blank" rel="noreferrer">View store</a>
+        <a href="/account">Account</a>
         <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
       </div>
 

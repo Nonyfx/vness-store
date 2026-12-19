@@ -7,12 +7,12 @@ const DEFAULT_CATS = ["Necklaces", "Rings", "Watches", "Clothing"];
 const num = (v) => Math.max(0, Math.round(Number(v) || 0));
 
 export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   return NextResponse.json(await getData());
 }
 
 export async function POST(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   try {
     const b = await req.json();
     const s = b.site || {};

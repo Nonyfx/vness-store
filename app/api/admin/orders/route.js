@@ -5,13 +5,13 @@ import { listOrders, updateOrder } from "../../../../lib/orders";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   try { return NextResponse.json({ orders: await listOrders() }); }
   catch (error) { return NextResponse.json({ error: error.message }, { status: 503 }); }
 }
 
 export async function PATCH(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Login required" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   try {
     const body = await req.json();
     const id = typeof body.id === "string" ? body.id.slice(0, 80) : "";
