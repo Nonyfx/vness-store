@@ -5,9 +5,10 @@ import { CART_STORAGE_KEY } from "../lib/cart-storage";
 import { whatsappLink } from "../lib/whatsapp";
 import { normalizeMedia } from "../lib/media";
 import WhatsAppIcon from "./WhatsAppIcon";
+import WhatsAppFab from "./WhatsAppFab";
 import BrandLogo from "./BrandLogo";
 import ProductViewer from "./ProductViewer";
-import { EyeIcon, MuteIcon, PlayIcon, SoundIcon } from "./MediaIcons";
+import { CloseIcon, EyeIcon, MuteIcon, PlayIcon, SearchIcon, SoundIcon } from "./MediaIcons";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
@@ -265,6 +266,31 @@ export default function Shop({ data }) {
         </div>
       </div>
 
+      <div className="topbar">
+        <form
+          className="top-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        >
+          <SearchIcon />
+          <input
+            type="search"
+            value={search}
+            placeholder="Search the collection"
+            aria-label="Search the collection"
+            onChange={(event) => { setSearch(event.target.value); setPage(0); }}
+          />
+          {search && (
+            <button type="button" className="top-search-clear" onClick={() => { setSearch(""); setPage(0); }} aria-label="Clear search">
+              <CloseIcon />
+            </button>
+          )}
+        </form>
+      </div>
+
       <header>
         <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
         <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
@@ -275,7 +301,7 @@ export default function Shop({ data }) {
       <section className="hero">
         <div className="hero-copy">
           <h1>Pieces worth noticing.</h1>
-          <p>Gold chains, rings, watches and clothing, chosen with care and delivered across Nigeria.</p>
+          <p>Gold chains, rings, watches and clothing, delivered across Nigeria.</p>
           <a className="btn" href="#shop">Shop the collection</a>
         </div>
         <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" />
@@ -288,7 +314,6 @@ export default function Shop({ data }) {
               <button key={category} className={category === cat ? "on" : ""} onClick={() => { setCat(category); setPage(0); }}>{category}</button>
             ))}
           </div>
-          <label className="store-search">Search products<input type="search" value={search} placeholder="Search the collection" onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label>
         </div>
         <p className="result-count">{list.length} {list.length === 1 ? "product" : "products"}</p>
         <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} onView={(index) => setViewer({ productId: product.id, index })} viewerOpen={!!viewer} />)}</div>
@@ -391,7 +416,7 @@ export default function Shop({ data }) {
         )}
         {waLink && <a className="wa-help" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat on WhatsApp</a>}
       </aside>
-      {waLink && <a className="wa-float" href={waLink} target="_blank" rel="noreferrer" aria-label="Chat with VNESS on WhatsApp"><WhatsAppIcon /> WhatsApp</a>}
+      {waLink && <WhatsAppFab href={waLink} />}
       {viewing && viewingMedia.length > 0 && (
         <ProductViewer
           key={viewing.id}
