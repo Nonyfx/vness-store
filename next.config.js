@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 module.exports = {
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  allowedDevOrigins: ["localhost", "127.0.0.1", "*.v0.build"],
   experimental: {
     outputFileTracingIncludes: {
       "/": ["./.v0-cms/**/*.md"],
