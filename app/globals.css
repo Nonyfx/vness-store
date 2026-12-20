@@ -334,3 +334,22 @@ header{box-shadow:0 14px 26px -22px rgba(0,0,0,.95)}
 .wa-float:active{transform:translateY(2px);box-shadow:inset 0 3px 5px rgba(0,70,30,.5),0 1px 4px rgba(0,0,0,.5)}
 @media(max-width:700px){.card:hover{transform:none}.filters button:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.cartbtn,.btn,.filters button,.card,.card-actions button,.play-btn,.pagination button,.qty button,.wa-float,.account-secondary,.transfer-copy{transition:none}}
+/* Press feedback: every control sinks when touched or clicked */
+button,.btn,.cartbtn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .12s ease}
+.ghost,.viewer-close,.viewer-nav,.del{border-radius:8px;background:linear-gradient(180deg,#1c1913 0%,#12100c 100%);box-shadow:inset 0 1px 0 rgba(255,244,214,.07),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 0 #090806,0 6px 12px -7px rgba(0,0,0,.8);transition:transform .15s ease,box-shadow .15s ease,color .15s ease,border-color .15s ease,background .15s ease}
+.ghost:hover:not(:disabled){color:var(--gold2);border-color:var(--gold2);transform:translateY(-1px)}
+.del:hover{color:#f3a596;border-color:#8a463d;transform:translateY(-1px)}
+.view-pill{transition:transform .12s ease,background .2s,border-color .2s,color .2s}
+.cartbtn:active,.btn:active,.cartbtn.is-pressing,.btn.is-pressing{transform:translateY(2px) scale(.985);background:linear-gradient(180deg,#d3ab55,#bf943e 60%,#a97f2c);box-shadow:inset 0 3px 7px rgba(58,38,6,.65),inset 0 -1px 0 rgba(255,240,190,.22),0 1px 3px rgba(0,0,0,.55);transition-duration:.06s}
+.filters button:active,.filters button.is-pressing,.card-actions .view-btn:active:not(:disabled),.card-actions .view-btn.is-pressing:not(:disabled),.pagination button:active:not(:disabled),.pagination button.is-pressing:not(:disabled),.qty button:active,.qty button.is-pressing,.account-secondary:active:not(:disabled),.account-secondary.is-pressing:not(:disabled),.transfer-copy:active,.transfer-copy.is-pressing,.viewer-close:active,.viewer-close.is-pressing,.ghost:active:not(:disabled),.ghost.is-pressing:not(:disabled),.del:active,.del.is-pressing,.viewer-thumbs button:active,.viewer-thumbs button.is-pressing{transform:translateY(1px) scale(.975);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 1px 2px rgba(0,0,0,.5);filter:brightness(.9);transition-duration:.05s}
+.card-actions .add-btn:active:not(:disabled),.card-actions .add-btn.is-pressing:not(:disabled){transform:translateY(2px) scale(.98);background:linear-gradient(180deg,#d3ab55,#bf943e 60%,#a97f2c);box-shadow:inset 0 3px 6px rgba(58,38,6,.6),inset 0 -1px 0 rgba(255,240,190,.2),0 1px 3px rgba(0,0,0,.5);filter:none;transition-duration:.05s}
+.play-btn:active,.play-btn.is-pressing{transform:translate(-50%,-50%) scale(.9);background:var(--gold);color:#17130a;box-shadow:inset 0 3px 6px rgba(58,38,6,.55),0 4px 10px rgba(0,0,0,.55);transition-duration:.06s}
+.mute-btn:active,.mute-btn.is-pressing{transform:scale(.86);color:var(--gold);border-color:var(--gold);box-shadow:inset 0 2px 5px rgba(0,0,0,.6);transition-duration:.06s}
+.viewer-nav:active,.viewer-nav.is-pressing{transform:translateY(-50%) scale(.9);background:var(--gold);border-color:var(--gold);color:#17130a;transition-duration:.06s}
+.wa-float:active,.wa-float.is-pressing{transform:translateY(2px) scale(.97);background:linear-gradient(180deg,#25c95e,#178f46);box-shadow:inset 0 3px 5px rgba(0,70,30,.5),0 1px 4px rgba(0,0,0,.5)}
+.media-open:active .view-pill,.media-open.is-pressing .view-pill{background:var(--gold);border-color:var(--gold);color:#17130a;transform:scale(.95);box-shadow:inset 0 2px 4px rgba(58,38,6,.45)}
+.title-link:active,.title-link.is-pressing,.account-tabs button:active,.account-tabs button.is-pressing,.dhead button:active,.dhead button.is-pressing,.account-text-button:active,.account-text-button.is-pressing{color:var(--gold);opacity:.65;transform:translateY(1px)}
+.top-search-clear:active,.top-search-clear.is-pressing{color:var(--gold);transform:scale(.85)}
+.thumb button:active,.thumb button.is-pressing{transform:scale(.9)}
+@media(prefers-reduced-motion:reduce){button,.ghost,.viewer-close,.viewer-nav,.del,.view-pill{transition:none}}
