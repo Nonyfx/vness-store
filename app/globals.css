@@ -1,4 +1,4 @@
-:root{--bg:#0c0b09;--panel:#15130f;--line:#2b2820;--ivory:#f3ece0;--muted:#b7ad9d;--gold:#c9a24b;--gold2:#e0bd6a}
+:root{--bg:#0c0b09;--panel:#15130f;--line:#2b2820;--ivory:#f3ece0;--muted:#b7ad9d;--gold:#c9a24b;--gold2:#e0bd6a;--wa:#25d366;--wa2:#1fb855}
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ivory);font-family:var(--sans),sans-serif;line-height:1.6}
@@ -214,10 +214,10 @@ footer .logo{display:block;margin-bottom:10px;font-size:24px}
 .addph.video{border-color:var(--gold2);color:var(--gold2)!important}
 .img video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .media-badge{position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.7);color:var(--ivory);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;pointer-events:none}
-.wa-float{position:fixed;right:18px;bottom:18px;z-index:25;display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#17130a;padding:12px 18px;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .22s ease,transform .22s ease}
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:25;display:inline-flex;align-items:center;gap:7px;background:var(--wa);color:#fff;padding:9px 14px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.45);transition:opacity .22s ease,transform .22s ease}
 .wa-float.is-hidden{opacity:0;transform:translateY(14px) scale(.9);pointer-events:none}
-.wa-float:hover{background:var(--gold2)}
-.wa-float svg{width:20px;height:20px;fill:currentColor}
+.wa-float:hover{background:var(--wa2)}
+.wa-float svg{width:18px;height:18px;fill:currentColor}
 .wa-link{display:inline-flex;align-items:center;gap:8px;color:var(--gold);margin-top:14px;font-size:14px}
 .wa-link:hover{color:var(--gold2)}
 .wa-link svg{width:18px;height:18px;fill:currentColor}
@@ -227,7 +227,7 @@ footer .logo{display:block;margin-bottom:10px;font-size:24px}
 .success-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn-outline{background:none;border:1px solid var(--gold);color:var(--gold)}
 .btn-outline:hover{background:var(--gold);color:#17130a}
-@media(max-width:640px){.wa-float{right:12px;bottom:14px;width:44px;height:44px;padding:0;gap:0;justify-content:center;border-radius:50%}.wa-float .wa-label{display:none}.wa-float svg{width:22px;height:22px}}
+@media(max-width:640px){.wa-float{right:12px;bottom:14px;width:40px;height:40px;padding:0;gap:0;justify-content:center;border-radius:50%}.wa-float .wa-label{display:none}.wa-float svg{width:20px;height:20px}}
 
 .brand-logo{position:relative;display:inline-block;line-height:0;flex-shrink:0;isolation:isolate}
 .brand-logo img{display:block;width:100%;height:100%;object-fit:contain}
@@ -250,7 +250,7 @@ footer .logo{display:block;margin-bottom:10px;font-size:24px}
 .pay-method h3{font-family:var(--serif),serif;font-size:21px;font-weight:600;color:var(--gold2)}
 .pay-method .hint{margin:0}
 @media(max-width:820px){.hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:20px 5% 22px;max-width:none}.hero .hero-logo{order:-1;width:min(128px,34vw)}.hero-copy{max-width:none}.hero h1{font-size:clamp(26px,7.2vw,40px);line-height:1.05;margin-bottom:8px}.hero p{font-size:13px;line-height:1.45;margin-bottom:12px}.hero .btn{padding:9px 14px;font-size:13px}.hero::before{background-position:78% center;opacity:.6}.hero::after{background:linear-gradient(180deg,rgba(12,11,9,.58),rgba(12,11,9,.8) 55%,var(--bg))}}
-@media(max-width:700px){.topbar{padding:8px 5%}.top-search input{padding:9px 0}}
+@media(max-width:700px){.topbar{padding:8px 5%}.top-search input{padding:9px 0}header{padding:12px 5%;gap:8px}.logo{font-size:19px;letter-spacing:.2em;gap:6px}.logo-emblem{height:28px;width:46px}.account-link{font-size:13px}.cartbtn{padding:10px 12px;font-size:14px}}
 
 .viewer{position:fixed;inset:0;z-index:60;background:rgba(6,5,4,.92);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(6px)}
 .viewer-panel{width:min(1080px,100%);height:min(92vh,900px);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}

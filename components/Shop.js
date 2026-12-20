@@ -315,9 +315,8 @@ export default function Shop({ data }) {
             ))}
           </div>
         </div>
-        <p className="result-count">{list.length} {list.length === 1 ? "product" : "products"}</p>
         <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} onView={(index) => setViewer({ productId: product.id, index })} viewerOpen={!!viewer} />)}</div>
-        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><span>Page {page + 1} of {pageCount}</span><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
+        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
         {list.length === 0 && <p className="empty-results">No products match your search.</p>}
       </section>
 
