@@ -304,7 +304,7 @@ export default function Shop({ data }) {
           <p>Gold chains, rings, watches and clothing, delivered across Nigeria.</p>
           <a className="btn" href="#shop">Shop the collection</a>
         </div>
-        <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" />
+        <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" fx />
       </section>
 
       <section id="shop" className="shop">
