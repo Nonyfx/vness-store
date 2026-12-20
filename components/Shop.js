@@ -271,7 +271,10 @@ export default function Shop({ data }) {
       <header className="site-head">
         <div className="head-brand">
           <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
-          <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
+          <nav>
+            {categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}
+            {site.about?.enabled && <a href="/about">About</a>}
+          </nav>
         </div>
         <a className="account-link" href="/account"><AccountIcon /> Account</a>
         <form
@@ -302,7 +305,7 @@ export default function Shop({ data }) {
       <section className="hero">
         <div className="hero-copy">
           <h1 className="hero-tagline">Wear. Shine. Stand out.</h1>
-          <p>Gold chains, rings, watches and clothing, delivered across Nigeria.</p>
+          <p>Hand-picked pieces for everyday shine — delivered across Nigeria.</p>
           <a className="btn" href="#shop">Shop the collection</a>
         </div>
         <BrandLogo variant="full" className="hero-logo" alt="VNESS crest" fx shine={false} />
@@ -324,6 +327,7 @@ export default function Shop({ data }) {
       <footer>
         <BrandLogo variant="full" className="footer-logo" alt="VNESS crest" />
         <p>© 2026 VNESS. Delivery across Nigeria. Pay by card, bank transfer or USSD with Paystack.</p>
+        {site.about?.enabled && <p className="footer-about"><a href="/about">About VNESS, delivery &amp; returns</a></p>}
         {waLink && <a className="wa-link" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat with us on WhatsApp</a>}
       </footer>
 

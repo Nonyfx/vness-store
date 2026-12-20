@@ -31,6 +31,28 @@ export function DeliveryPanel({ site, onSiteChange }) {
   );
 }
 
+export function AboutPanel({ site, onSiteChange }) {
+  const about = { enabled: true, heading: "About VNESS", story: "", delivery: "", returns: "", ...(site.about || {}) };
+  const setAbout = (patch) => onSiteChange({ about: { ...about, ...patch } });
+  return (
+    <section className="about-panel">
+      <h2>About page</h2>
+      <label className="chk about-toggle">
+        <input type="checkbox" checked={about.enabled !== false} onChange={(event) => setAbout({ enabled: event.target.checked })} />
+        Show the About page on the store
+      </label>
+      <p className="hint">When this is switched on, customers see an About link in the store header and footer, and the page at /about shows what you write below. Switch it off to hide the page and its links from the store completely. Press Save changes to publish.</p>
+      <label>Page heading<input value={about.heading || ""} maxLength={120} placeholder="About VNESS" onChange={(event) => setAbout({ heading: event.target.value })} /></label>
+      <label>About VNESS<textarea rows="5" value={about.story || ""} maxLength={4000} placeholder="Tell customers who VNESS is and what you sell." onChange={(event) => setAbout({ story: event.target.value })} /></label>
+      <label>Delivery policy<textarea rows="7" value={about.delivery || ""} maxLength={4000} placeholder="How long delivery takes, what it costs and how pay on delivery works." onChange={(event) => setAbout({ delivery: event.target.value })} /></label>
+      <label>Returns policy<textarea rows="7" value={about.returns || ""} maxLength={4000} placeholder="When and how customers can return or exchange an item." onChange={(event) => setAbout({ returns: event.target.value })} /></label>
+      <p className="hint">
+        You can type <code>{"{deliveryFee}"}</code>, <code>{"{freeDeliveryFrom}"}</code> and <code>{"{commitmentFee}"}</code> inside the delivery policy. They are replaced with the amounts set in Delivery &amp; contact, so the page stays in step when you change a fee.
+      </p>
+    </section>
+  );
+}
+
 export function CategoriesPanel({ site, onSiteChange }) {
   return (
     <section>
