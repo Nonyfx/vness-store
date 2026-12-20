@@ -26,6 +26,7 @@ export async function POST(req) {
       return {
         id: String(p.id || "p" + Date.now() + i),
         name: String(p.name || "Untitled").slice(0, 120),
+        description: String(p.description || "").replace(/\r\n/g, "\n").trim().slice(0, 2000),
         category: categories.includes(p.category) ? p.category : categories[0],
         price: num(p.price),
         commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),

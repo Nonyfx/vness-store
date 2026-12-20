@@ -103,6 +103,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
           </div>
           <div className="pf">
             <input aria-label="Product name" value={p.name} placeholder="Product name" onChange={(event) => onChange(i, { name: event.target.value })} />
+            <textarea aria-label={`Description for ${p.name || "this product"}`} value={p.description || ""} maxLength={2000} rows="2" placeholder="Description (optional) — leave empty to hide it on the store" onChange={(event) => onChange(i, { description: event.target.value })} />
             <select aria-label="Product category" value={p.category} onChange={(event) => onChange(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
             <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => onChange(i, { price: Number(event.target.value) })} />
             <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => onChange(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />

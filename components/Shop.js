@@ -8,7 +8,8 @@ import WhatsAppIcon from "./WhatsAppIcon";
 import WhatsAppFab from "./WhatsAppFab";
 import BrandLogo from "./BrandLogo";
 import ProductViewer from "./ProductViewer";
-import { CloseIcon, EyeIcon, MuteIcon, PlayIcon, SearchIcon, SoundIcon } from "./MediaIcons";
+import CardDescription from "./CardDescription";
+import { AccountIcon, CloseIcon, EyeIcon, MuteIcon, PlayIcon, SearchIcon, SoundIcon } from "./MediaIcons";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
@@ -114,6 +115,7 @@ function Card({ p, add, onView, viewerOpen }) {
       </div>
       <div className="info">
         <h3><button type="button" className="title-link" onClick={openViewer}>{p.name}</button></h3>
+        <CardDescription text={p.description} />
         <p className="cat">{p.category}</p>
         <p className="price">{naira(p.price)}</p>
         <div className="card-actions">
@@ -266,7 +268,12 @@ export default function Shop({ data }) {
         </div>
       </div>
 
-      <div className="topbar">
+      <header className="site-head">
+        <div className="head-brand">
+          <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
+          <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
+        </div>
+        <a className="account-link" href="/account"><AccountIcon /> Account</a>
         <form
           className="top-search"
           role="search"
@@ -289,18 +296,12 @@ export default function Shop({ data }) {
             </button>
           )}
         </form>
-      </div>
-
-      <header>
-        <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
-        <nav>{categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}</nav>
-        <a className="account-link" href="/account">Account</a>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 
       <section className="hero">
         <div className="hero-copy">
-          <h1>Pieces worth noticing.</h1>
+          <h1 className="hero-tagline">Wear. Shine. Stand out.</h1>
           <p>Gold chains, rings, watches and clothing, delivered across Nigeria.</p>
           <a className="btn" href="#shop">Shop the collection</a>
         </div>
