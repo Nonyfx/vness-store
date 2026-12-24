@@ -4,6 +4,7 @@ import OrdersPanel from "../../components/admin/OrdersPanel";
 import ProductsPanel from "../../components/admin/ProductsPanel";
 import { AboutPanel, CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
 import BrandLogo from "../../components/BrandLogo";
+import defaultSite from "../../data/site.json";
 import { normalizeMedia, withMedia } from "../../lib/media";
 
 const SECTIONS = [
@@ -33,8 +34,8 @@ export default function Admin() {
     const response = await fetch("/api/admin/data");
     if (response.status === 401) return setState("login");
     const data = await response.json();
-    const aboutDefaults = { enabled: true, heading: "About VNESS", story: "", delivery: "", returns: "" };
-    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site, about: { ...aboutDefaults, ...(data.site.about || {}) } };
+    const aboutDefaults = defaultSite.about;
+    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site, about: { ...aboutDefaults, ...(data.site.about || {}), story: data.site.about?.story || aboutDefaults.story, delivery: data.site.about?.delivery || aboutDefaults.delivery, returns: data.site.about?.returns || aboutDefaults.returns } };
     setD({ products: data.products.map(withMedia), site, storageAvailable: data.storageAvailable !== false });
     setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
     const ordersResponse = await fetch("/api/admin/orders");
