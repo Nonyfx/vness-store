@@ -88,6 +88,7 @@ export default function ProductViewer({ product, media, startIndex = 0, onClose,
             </>
           )}
         </div>
+        {product.description && <div className="viewer-desc">{product.description}</div>}
         {count > 1 && (
           <div className="viewer-thumbs" role="tablist" aria-label="Product media">
             {media.map((item, i) => (

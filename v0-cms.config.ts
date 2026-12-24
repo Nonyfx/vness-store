@@ -10,6 +10,7 @@ export default defineConfig({
       sortBy: "name",
       schema: z.object({
         name: z.string().min(1).max(120),
+        description: z.string().max(2000).optional(),
         category: z.enum(["Necklaces", "Rings", "Watches", "Clothing"]),
         price: z.number().int().min(0),
         images: z.array(fields.image()).default([]),

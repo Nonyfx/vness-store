@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import OrdersPanel from "../../components/admin/OrdersPanel";
 import ProductsPanel from "../../components/admin/ProductsPanel";
-import { CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
+import { AboutPanel, CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
 import BrandLogo from "../../components/BrandLogo";
 import { normalizeMedia, withMedia } from "../../lib/media";
 
@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: "products", label: "Products", keywords: "products product items catalog photos videos price sold out stock" },
   { id: "notices", label: "Notice board", keywords: "notice board announcements messages banner ticker" },
   { id: "delivery", label: "Delivery & contact", keywords: "delivery fee pay on delivery commitment whatsapp contact phone number" },
+  { id: "about", label: "About page", keywords: "about page delivery policy returns refund shipping story info hide show toggle" },
   { id: "categories", label: "Product categories", keywords: "categories category collections" },
   { id: "codes", label: "Discount codes", keywords: "discount codes coupon promo voucher" },
 ];
@@ -32,7 +33,8 @@ export default function Admin() {
     const response = await fetch("/api/admin/data");
     if (response.status === 401) return setState("login");
     const data = await response.json();
-    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site };
+    const aboutDefaults = { enabled: true, heading: "About VNESS", story: "", delivery: "", returns: "" };
+    const site = { categories: ["Necklaces", "Rings", "Watches", "Clothing"], commitmentFee: 5000, freeDeliveryEnabled: true, ...data.site, about: { ...aboutDefaults, ...(data.site.about || {}) } };
     setD({ products: data.products.map(withMedia), site, storageAvailable: data.storageAvailable !== false });
     setCodes(Object.entries(site.codes || {}).map(([code, value]) => ({ code, ...value })));
     const ordersResponse = await fetch("/api/admin/orders");
@@ -153,6 +155,7 @@ export default function Admin() {
       {tab === "products" && <ProductsPanel products={products} categories={site.categories} site={site} onChange={upP} onDelete={deleteProduct} onAdd={addProduct} onAppendMedia={appendMedia} onRemoveMedia={removeMedia} onMakeCover={makeCover} />}
       {tab === "notices" && <NoticePanel site={site} onSiteChange={upS} />}
       {tab === "delivery" && <DeliveryPanel site={site} onSiteChange={upS} />}
+      {tab === "about" && <AboutPanel site={site} onSiteChange={upS} />}
       {tab === "categories" && <CategoriesPanel site={site} onSiteChange={upS} />}
       {tab === "codes" && <DiscountCodesPanel codes={codes} onCodeChange={upC} onAddCode={() => { setDirty(true); setCodes((current) => [...current, { code: "", type: "percent", value: 10, expires: "" }]); }} onRemoveCode={(index) => { setDirty(true); setCodes((current) => current.filter((_, key) => key !== index)); }} />}
     </main>

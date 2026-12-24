@@ -26,6 +26,7 @@ export async function POST(req) {
       return {
         id: String(p.id || "p" + Date.now() + i),
         name: String(p.name || "Untitled").slice(0, 120),
+        description: String(p.description || "").replace(/\r\n/g, "\n").trim().slice(0, 2000),
         category: categories.includes(p.category) ? p.category : categories[0],
         price: num(p.price),
         commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
@@ -44,7 +45,17 @@ export async function POST(req) {
         expires: /^\d{4}-\d{2}-\d{2}$/.test(v.expires || "") ? v.expires : "",
       };
     }
+    const a = s.about || {};
+    const cleanText = (value, max) => String(value || "").replace(/\r\n/g, "\n").trim().slice(0, max);
+    const about = {
+      enabled: a.enabled !== false,
+      heading: cleanText(a.heading, 120) || "About VNESS",
+      story: cleanText(a.story, 4000),
+      delivery: cleanText(a.delivery, 4000),
+      returns: cleanText(a.returns, 4000),
+    };
     const site = {
+      about,
       notices: (s.notices || []).map((n) => String(n).trim()).filter(Boolean).slice(0, 10),
       whatsapp: String(s.whatsapp || "").replace(/\D/g, ""),
       deliveryFee: num(s.deliveryFee),

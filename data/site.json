@@ -10,6 +10,13 @@
   "freeDeliveryFrom": 200000,
   "commitmentFee": 5000,
   "categories": ["Necklaces", "Rings", "Watches", "Clothing"],
+  "about": {
+    "enabled": true,
+    "heading": "About VNESS",
+    "story": "VNESS is an online store serving customers across Nigeria. Our aim is to make discovering and ordering pieces you love straightforward, with clear order information and customer support when you need it.\n\nExplore the collection, review the details of each item, and contact us if you have a question before placing an order.",
+    "delivery": "We offer delivery across Nigeria. The current delivery fee is {deliveryFee} per order. Any available free-delivery offer and its qualifying order amount are shown in the store.\n\nDelivery timing and availability can vary by destination. We will confirm the expected delivery details for your location when processing your order.\n\nFor pay-on-delivery orders, the commitment fee is {commitmentFee}. The remaining balance is paid when your order arrives.",
+    "returns": "Please check your order when it arrives. If an item is damaged, faulty, or different from what you ordered, contact us as soon as possible through our WhatsApp support and include your order details and clear photos of the issue.\n\nWe will review the information and confirm the available next steps. Please keep the item and its original packaging in the condition received until we respond. Return, exchange, or refund arrangements are confirmed after the issue has been reviewed."
+  },
   "codes": {
     "VNESS10": { "type": "percent", "value": 10, "expires": "2027-12-31" },
     "WEEKEND5K": { "type": "fixed", "value": 5000, "expires": "2026-12-31" }
