@@ -140,13 +140,14 @@ export default function Shop({ data }) {
   const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
 
   useEffect(() => {
+    if (!cartReady) return;
     const params = new URLSearchParams(window.location.search);
     const productId = params.get("add");
     if (!productId) return;
     const product = products.find((item) => item.id === productId && !item.soldOut);
     if (product) add(product.id);
     window.history.replaceState({}, "", window.location.pathname + window.location.hash);
-  }, []);
+  }, [cartReady]);
   useEffect(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "null");
