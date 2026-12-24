@@ -51,6 +51,7 @@ export async function POST(req) {
   }
   const updated = order.status === "paid" ? order : await updateOrder(orderId, {
     status: "paid",
+    fulfillmentStatus: order.fulfillmentStatus === "pending" ? "confirmed" : order.fulfillmentStatus,
     amountPaid: order.amountDue,
     paidAt: new Date().toISOString(),
     paystackTransactionId: String(event.data.id || ""),
