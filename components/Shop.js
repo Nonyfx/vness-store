@@ -20,11 +20,11 @@ function Card({ p, add, onView, viewerOpen }) {
   const [mediaIndex, setMediaIndex] = useState(0);
   const [selectedBundleItems, setSelectedBundleItems] = useState(() => (p.bundleItems || []).map((item) => item.id));
   const [selectedExtras, setSelectedExtras] = useState(() => (p.addons || []).map((item) => item.id));
+  const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
   const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0) - (p.addons || []).filter((item) => !selectedExtras.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
   const variantTotal = (p.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === defaultOptions[group.name])?.price) || 0), 0);
   const cardTotal = bundleTotal + variantTotal;
   const unavailableAtZero = cardTotal <= 0;
-  const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
   const current = media[mediaIndex] || null;
   const isVideo = current?.type === "video";
   const frameRef = useRef(null);
