@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import { normalizeMedia } from "../lib/media";
 
@@ -13,6 +13,7 @@ export default function ProductDetail({ product }) {
   const [addons, setAddons] = useState([]);
   const selectedTotal = useMemo(() => Number(product.price || 0) + (product.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === options[group.name])?.price) || 0), 0) + (product.addons || []).filter((addon) => addons.includes(addon.id)).reduce((sum, addon) => sum + Number(addon.price || 0), 0), [product, options, addons]);
   const current = media[index] || null;
+  useEffect(() => { const next = media[(index + 1) % media.length]; if (next?.type === "image") { const image = new Image(); image.src = next.url; } }, [index, media]);
   const move = (step) => setIndex((value) => (value + step + media.length) % media.length);
   const addToCart = () => { const query = new URLSearchParams({ add: product.id, options: JSON.stringify(options), addons: JSON.stringify(addons) }); window.location.href = `/?${query.toString()}`; };
 
@@ -24,7 +25,7 @@ export default function ProductDetail({ product }) {
       </header>
       <section className="product-detail">
         <div className="product-gallery" aria-label={`${product.name} product photos`}>
-          {current ? current.type === "image" ? <img key={current.url} src={current.url} alt={product.name} /> : <video key={current.url} src={current.url} controls playsInline preload="metadata" aria-label={`${product.name} product video`} /> : <span className="initial">{product.name?.[0] || "V"}</span>}
+          {current ? current.type === "image" ? <img key={current.url} src={current.url} alt={product.name} /> : <video key={current.url} src={current.url} controls autoPlay muted playsInline preload="auto" aria-label={`${product.name} product video`} /> : <span className="initial">{product.name?.[0] || "V"}</span>}
           {media.length > 1 && <>
             <button type="button" className="product-gallery-nav prev" onClick={() => move(-1)} aria-label="Previous product photo">‹</button>
             <button type="button" className="product-gallery-nav next" onClick={() => move(1)} aria-label="Next product photo">›</button>
