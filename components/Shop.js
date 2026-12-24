@@ -91,7 +91,7 @@ function Card({ p, add, onView, viewerOpen }) {
         <p className="price">{naira(p.price)}</p>
         <div className="card-actions">
           <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
-          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
+          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => (p.variants?.length || p.addons?.length) ? window.location.assign(`/product/${encodeURIComponent(p.id)}`) : add(p.id)}>{p.soldOut ? "Sold out" : (p.variants?.length || p.addons?.length) ? "Choose options" : "Add to cart"}</button>
         </div>
       </div>
     </article>
