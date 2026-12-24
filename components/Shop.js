@@ -120,11 +120,14 @@ export default function Shop({ data }) {
   const viewing = viewer ? products.find((product) => product.id === viewer.productId) : null;
   const viewingMedia = useMemo(() => (viewing ? normalizeMedia(viewing) : []), [viewing]);
 
-  const add = (id) => {
-    setCart((c) => (c.find((x) => x.id === id) ? c.map((x) => (x.id === id ? { ...x, qty: x.qty + 1 } : x)) : [...c, { id, qty: 1 }]));
+  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify([...(item.addons || [])].sort());
+  const add = (id, options = {}, addons = []) => {
+    const entry = { id, qty: 1, options, addons };
+    const key = cartKey(entry);
+    setCart((current) => current.some((item) => cartKey(item) === key) ? current.map((item) => cartKey(item) === key ? { ...item, qty: item.qty + 1 } : item) : [...current, entry]);
     setOpen(true);
   };
-  const chg = (id, d) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: x.qty + d } : x)).filter((x) => x.qty > 0));
+  const chg = (key, delta) => setCart((current) => current.map((item) => cartKey(item) === key ? { ...item, qty: item.qty + delta } : item).filter((item) => item.qty > 0));
   const t = useMemo(() => price(cart, code, data), [cart, code]);
   const count = cart.reduce((s, x) => s + x.qty, 0);
   const list = products.filter((product) => cat === "All" || product.category === cat);
@@ -145,7 +148,9 @@ export default function Shop({ data }) {
     const productId = params.get("add");
     if (!productId) return;
     const product = products.find((item) => item.id === productId && !item.soldOut);
-    if (product) add(product.id);
+    let options = {}, addons = [];
+    try { options = JSON.parse(params.get("options") || "{}"); addons = JSON.parse(params.get("addons") || "[]"); } catch {}
+    if (product) add(product.id, options, Array.isArray(addons) ? addons : []);
     window.history.replaceState({}, "", window.location.pathname + window.location.hash);
   }, [cartReady]);
   useEffect(() => {
@@ -154,7 +159,7 @@ export default function Shop({ data }) {
       if (saved && Array.isArray(saved.items)) {
         const restored = saved.items
           .filter((item) => item && typeof item.id === "string" && products.some((product) => product.id === item.id && !product.soldOut))
-          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)) }));
+          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)), options: item.options && typeof item.options === "object" ? item.options : {}, addons: Array.isArray(item.addons) ? item.addons : [] }));
         if (restored.length) setCart(restored);
         if (typeof saved.code === "string") setCode(saved.code);
       }
@@ -333,10 +338,10 @@ export default function Shop({ data }) {
         ) : (
           <>
             {t.lines.map((l) => (
-              <div className="line" key={l.id}>
-                <div><strong>{l.name}</strong><small>{naira(l.price)}</small></div>
+              <div className="line" key={cartKey(l)}>
+                <div><strong>{l.name}</strong><small>{Object.entries(l.options || {}).map(([name,value]) => name + ": " + value).join(" · ")}{l.addons?.length ? " · " + l.addons.map(addon => addon.name).join(", ") : ""}</small><small>{naira(l.unitPrice)} each · {naira(l.lineTotal)} total</small></div>
                 <div className="qty">
-                  <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(l.id, -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(l.id, 1)}>+</button>
+                  <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(cartKey(l), -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(cartKey(l), 1)}>+</button>
                 </div>
               </div>
             ))}
