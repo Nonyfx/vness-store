@@ -71,7 +71,6 @@ export default function ProductViewer({ product, media, startIndex = 0, onClose,
             <h2>{product.name}</h2>
           </div>
           <div className="viewer-head-right">
-            <span className="viewer-count" aria-live="polite">{index + 1} / {count}</span>
             <button ref={closeRef} type="button" className="viewer-close" onClick={onClose} aria-label="Close viewer"><CloseIcon /></button>
           </div>
         </header>
@@ -90,12 +89,8 @@ export default function ProductViewer({ product, media, startIndex = 0, onClose,
         </div>
         {product.description && <div className="viewer-desc">{product.description}</div>}
         {count > 1 && (
-          <div className="viewer-thumbs" role="tablist" aria-label="Product media">
-            {media.map((item, i) => (
-              <button key={item.type + item.url} type="button" role="tab" aria-selected={i === index} aria-label={`${item.type === "video" ? "Video" : "Photo"} ${i + 1}`} className={i === index ? "on" : ""} onClick={() => setIndex(i)}>
-                {item.type === "image" ? <img src={item.url} alt="" /> : <><video src={item.url} muted playsInline preload="metadata" /><span className="viewer-thumb-play"><PlayIcon /></span></>}
-              </button>
-            ))}
+          <div className="viewer-dots" role="tablist" aria-label="Choose product photo">
+            {media.map((item, i) => <button key={item.type + item.url} type="button" role="tab" aria-selected={i === index} aria-label={`Show ${item.type === "video" ? "video" : "photo"} ${i + 1}`} className={i === index ? "active" : ""} onClick={() => setIndex(i)} />)}
           </div>
         )}
         <footer className="viewer-foot">
