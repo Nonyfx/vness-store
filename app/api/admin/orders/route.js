@@ -15,7 +15,7 @@ export async function PATCH(req) {
   try {
     const body = await req.json();
     const id = typeof body.id === "string" ? body.id.slice(0, 80) : "";
-    const status = ["confirmed", "processing", "shipped", "delivered", "cancelled"].includes(body.status) ? body.status : null;
+    const status = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"].includes(body.status) ? body.status : null;
     if (!id || !status) return NextResponse.json({ error: "Invalid order update" }, { status: 400 });
     const estimatedDelivery = typeof body.estimatedDelivery === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.estimatedDelivery) ? body.estimatedDelivery : body.estimatedDelivery === "" ? null : undefined;
     const order = await updateOrder(id, { fulfillmentStatus: status, ...(estimatedDelivery !== undefined ? { estimatedDelivery } : {}) });
