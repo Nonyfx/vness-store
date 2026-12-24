@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import { normalizeMedia } from "../lib/media";
 
@@ -9,9 +9,12 @@ const naira = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
 export default function ProductDetail({ product }) {
   const media = normalizeMedia(product);
   const [index, setIndex] = useState(0);
+  const [options, setOptions] = useState(() => Object.fromEntries((product.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""])));
+  const [addons, setAddons] = useState([]);
+  const selectedTotal = useMemo(() => Number(product.price || 0) + (product.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === options[group.name])?.price) || 0), 0) + (product.addons || []).filter((addon) => addons.includes(addon.id)).reduce((sum, addon) => sum + Number(addon.price || 0), 0), [product, options, addons]);
   const current = media[index] || null;
   const move = (step) => setIndex((value) => (value + step + media.length) % media.length);
-  const cartUrl = `/?add=${encodeURIComponent(product.id)}`;
+  const addToCart = () => { const query = new URLSearchParams({ add: product.id, options: JSON.stringify(options), addons: JSON.stringify(addons) }); window.location.href = `/?${query.toString()}`; };
 
   return (
     <main className="product-page">
@@ -35,8 +38,11 @@ export default function ProductDetail({ product }) {
           <h1>{product.name}</h1>
           <p className="price">{naira(product.price)}</p>
           {product.description && <p className="description">{product.description}</p>}
+          {(product.variants || []).map((group) => <label className="product-choice" key={group.name}><span>{group.name}</span><select value={options[group.name] || ""} onChange={(event) => setOptions((current) => ({ ...current, [group.name]: event.target.value }))}>{group.options.map((option) => <option key={option.label} value={option.label}>{option.label}{option.price ? " (+" + naira(option.price) + ")" : ""}</option>)}</select></label>)}
+          {(product.addons || []).length > 0 && <section className="product-addons"><h3>Optional extras</h3>{product.addons.map((addon) => <label key={addon.id}><input type="checkbox" checked={addons.includes(addon.id)} onChange={(event) => setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id))}/><span>{addon.name}</span><strong>+{naira(addon.price)}</strong></label>)}</section>}
+          <p className="price">Your selection: {naira(selectedTotal)}</p>
           <div className="product-detail-actions">
-            {product.soldOut ? <span className="viewer-sold">Currently sold out</span> : <a className="btn" href={cartUrl}>Add to cart</a>}
+            {product.soldOut ? <span className="viewer-sold">Currently sold out</span> : <button className="btn" type="button" onClick={addToCart}>Add to cart</button>}
             <a className="secondary" href="/">Continue shopping</a>
           </div>
         </div>
