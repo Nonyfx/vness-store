@@ -55,7 +55,7 @@ function ProductPricingFields({ product, index, onChange }) {
       <button type="button" className="ghost" onClick={() => onChange(index, { variants: [...variants, { name: "", options: [{ label: "", price: 0 }] }] })}>+ Add option group</button>
     </div>
     <div className="pf-desc">
-      <span>Included items / optional extras (already included in the main price)</span><p className="hint">These items are included in the displayed product price and are checked by default. Customers can untick an item on the homepage or product page to subtract its value from the total. Do not enter a value that is not already included in the main price.</p>
+      <span>Optional extras (not included in the product price)</span><p className="hint">These are separate add-ons customers may choose on the product page or in the cart at checkout. They are NOT selected by default and are added to the total only when a customer ticks them. Do not include their prices in the main product price.</p>
       {addons.map((addon, addonIndex) => <div className="admin-filters" key={addon.id || addonIndex}>
         <label>Extra name<input value={addon.name} placeholder="e.g. Gift box" onChange={event => updateAddon(addonIndex, { name: event.target.value })} /></label>
         <label>Extra price (₦)<input type="number" min="0" value={addon.price} onChange={event => updateAddon(addonIndex, { price: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
@@ -75,8 +75,8 @@ export default function ProductsPanel({ products, categories, site, onChange, on
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.map((product, index) => ({ product, index })).filter(({ product }) =>
-      (categoryFilter === "All" || product.category === categoryFilter) &&
-      (!query || `${product.name} ${product.category} ${product.id}`.toLowerCase().includes(query))
+      (categoryFilter === "All" || (product.categories || [product.category]).includes(categoryFilter)) &&
+      (!query || `${product.name} ${(product.categories || [product.category]).join(" ")} ${product.id}`.toLowerCase().includes(query))
     );
   }, [products, search, categoryFilter]);
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -153,7 +153,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
               <span>Product description (optional)</span>
               <textarea aria-label={`Description for ${p.name || "this product"}`} value={p.description || ""} maxLength={2000} rows="2" placeholder="Shown on the product card and in the photo viewer. Leave empty to hide it on the store." onChange={(event) => onChange(i, { description: event.target.value })} />
             </label>
-            <select aria-label="Product category" value={p.category} onChange={(event) => onChange(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
+            <fieldset className="product-category-picker"><legend>Show this product in categories</legend>{categories.map((category) => { const selected = (p.categories || [p.category]).includes(category); return <label key={category}><input type="checkbox" checked={selected} onChange={(event) => { const next = event.target.checked ? [...new Set([...(p.categories || [p.category]).filter(Boolean), category])] : (p.categories || [p.category]).filter((value) => value !== category); onChange(i, { categories: next, category: next[0] || p.category }); }} />{category}</label>; })}<small>Select more than one category when a product belongs in multiple collections.</small></fieldset>
             <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => onChange(i, { price: Number(event.target.value) })} />
             <label className="chk"><input type="checkbox" checked={p.paymentOnDelivery !== false} onChange={(event) => onChange(i, { paymentOnDelivery: event.target.checked })} /> Allow Pay on Delivery for this product</label>
             <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => onChange(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />
