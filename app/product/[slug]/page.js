@@ -22,6 +22,7 @@ export async function generateMetadata({ params }) {
       type: "website",
       ...(image ? { images: [{ url: image }] } : {}),
     },
+    twitter: { card: "summary_large_image", title: `${product.name} | VNESS`, description, ...(image ? { images: [image] } : {}) },
   };
 }
 
