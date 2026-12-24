@@ -463,3 +463,20 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
 .track-item{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .track-item small{grid-column:1/-1;color:var(--muted)}
 .order-status input{display:block;margin-top:6px;padding:8px;background:var(--bg);border:1px solid var(--line);color:var(--ivory)}
+
+
+/* Included bundle components on product cards */
+.card-bundle-items{display:grid;gap:8px;margin:10px 0 14px;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.card-bundle-items>strong{font-size:12px;letter-spacing:.04em;color:var(--gold2);text-transform:uppercase}
+.card-bundle-items label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ivory);cursor:pointer}
+.card-bundle-items label input{width:16px;height:16px;accent-color:var(--gold);flex:0 0 auto}
+.card-bundle-items label span{flex:1;min-width:0}
+.card-bundle-items label small{color:var(--muted);white-space:nowrap}
+.product-pricing-editor{display:grid;gap:16px}
+.product-pricing-editor>.pf-desc{display:grid;gap:10px;padding:14px;border:1px solid var(--line);background:var(--panel)}
+.product-pricing-editor>.pf-desc>span{font-weight:600;color:var(--gold2)}
+.product-pricing-editor .admin-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.7fr) auto;gap:10px;align-items:end}
+.product-pricing-editor .admin-filters label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:12px}
+.product-pricing-editor .admin-filters input{width:100%;min-width:0;padding:10px;background:var(--bg);border:1px solid var(--line);color:var(--ivory);border-radius:5px}
+.product-pricing-editor button{justify-self:start}
+@media(max-width:640px){.product-pricing-editor .admin-filters{grid-template-columns:1fr 1fr}.product-pricing-editor .admin-filters .del{grid-column:1/-1}}
