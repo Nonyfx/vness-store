@@ -20,6 +20,8 @@ export default function OrdersPanel({ orders, error, onFulfillment }) {
     ].filter(Boolean).join(" ").toLowerCase().includes(q));
   }, [orders, query]);
 
+  const update = (order, status, estimatedDelivery = order.estimatedDelivery || "") => onFulfillment(order, status, estimatedDelivery);
+
   return (
     <section>
       <h2>Orders <span className="hint">({orders.length})</span></h2>
