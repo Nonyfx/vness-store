@@ -89,7 +89,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
     return (
       <main className="account-page">
         <section className="account-panel">
-          <nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="#orders-title">History</a><a href="/about">About us</a><a href="/track">Track order</a></nav><div className="account-heading">
+          <nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="#orders-title">History</a><a href="/about">About us</a></nav><div className="account-heading">
             <BrandLogo variant="emblem" className="account-logo" alt="" />
             <p className="account-kicker">VNESS ACCOUNT</p>
             <h1>{isAdmin ? "Store administrator" : "Your account"}</h1>
@@ -138,7 +138,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
   return (
     <main className="account-page">
       <section className="account-panel account-auth-panel">
-        <a className="account-back" href="/">← Back to VNESS</a><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="/track">History &amp; tracking</a><a href="/about">About us</a></nav>
+        <a className="account-back" href="/">← Back to VNESS</a><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="/track">History</a><a href="/about">About us</a></nav>
         <BrandLogo variant="emblem" className="account-logo" alt="" />
         <p className="account-kicker">VNESS ACCOUNT</p>
         <h1>{mode === "verify" ? "Verify your email" : mode === "forgot-password" ? "Forgot password?" : mode === "reset-code" ? "Verify reset code" : mode === "set-password" ? "Choose a new password" : "Welcome back"}</h1>

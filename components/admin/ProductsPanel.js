@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { naira } from "../../lib/format";
 import { normalizeMedia } from "../../lib/media";
@@ -18,6 +18,48 @@ async function shrink(file) {
   if (!context) throw new Error("Your browser could not prepare this image. Try another photo.");
   context.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Your browser could not prepare this image. Try another photo.")), "image/jpeg", 0.85));
+}
+
+
+function ProductPricingFields({ product, index, onChange }) {
+  const variantsText = (product.variants || []).map(group => group.name + ":" + group.options.map(option => option.label + "|" + (option.price || 0)).join(",")).join("\\n");
+  const addonsText = (product.addons || []).map(addon => addon.name + "|" + addon.price).join("\\n");
+  const [variantsDraft, setVariantsDraft] = useState(variantsText);
+  const [addonsDraft, setAddonsDraft] = useState(addonsText);
+  const [message, setMessage] = useState("");
+  useEffect(() => { setVariantsDraft(variantsText); setAddonsDraft(addonsText); }, [product.id, variantsText, addonsText]);
+
+  function applyVariants() {
+    const variants = variantsDraft.split(/\\r?\\n/).map(line => {
+      const at = line.indexOf(":");
+      if (at < 1) return null;
+      const name = line.slice(0, at).trim();
+      const options = line.slice(at + 1).split(",").map(value => {
+        const [label, rawPrice] = value.split("|");
+        return { label: (label || "").trim(), price: Math.max(0, Math.round(Number(rawPrice) || 0)) };
+      }).filter(option => option.label);
+      return name && options.length ? { name, options } : null;
+    }).filter(Boolean);
+    if (variantsDraft.trim() && !variants.length) { setMessage("No valid options found. Use: Color:White|0,Black|5000"); return; }
+    onChange(index, { variants });
+    setMessage("Options applied. Click Save changes at the top to publish.");
+  }
+  function applyAddons() {
+    const addons = addonsDraft.split(/\\r?\\n/).map((line, row) => {
+      const separator = line.lastIndexOf("|");
+      if (separator < 1) return null;
+      const name = line.slice(0, separator).trim(), price = Number(line.slice(separator + 1).trim());
+      if (!name || !Number.isFinite(price) || price < 0) return null;
+      return { id: "addon-" + row + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, price: Math.round(price) };
+    }).filter(Boolean);
+    if (addonsDraft.trim() && !addons.length) { setMessage("No valid extras found. Use: Diamond tester|20000"); return; }
+    onChange(index, { addons });
+    setMessage("Extras applied. Click Save changes at the top to publish.");
+  }
+  return <>
+            <ProductPricingFields product={p} index={i} onChange={onChange} />
+    {message && <p className="hint" role="status">{message}</p>}
+  </>;
 }
 
 export default function ProductsPanel({ products, categories, site, onChange, onDelete, onAdd, onAppendMedia, onRemoveMedia, onMakeCover }) {

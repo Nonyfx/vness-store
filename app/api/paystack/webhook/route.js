@@ -49,8 +49,9 @@ export async function POST(req) {
   if (event.data.status !== "success" || event.data.currency !== "NGN" || Number(event.data.amount) !== order.amountDue * 100) {
     return NextResponse.json({ error: "Payment details do not match order" }, { status: 400 });
   }
-  const updated = order.status === "paid" ? order : await updateOrder(orderId, {
+  const updated = order.status === "paid" && order.fulfillmentStatus !== "pending" ? order : await updateOrder(orderId, {
     status: "paid",
+    fulfillmentStatus: order.fulfillmentStatus === "pending" ? "confirmed" : order.fulfillmentStatus,
     amountPaid: order.amountDue,
     paidAt: new Date().toISOString(),
     paystackTransactionId: String(event.data.id || ""),
