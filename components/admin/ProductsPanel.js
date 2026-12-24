@@ -55,7 +55,7 @@ function ProductPricingFields({ product, index, onChange }) {
       <button type="button" className="ghost" onClick={() => onChange(index, { variants: [...variants, { name: "", options: [{ label: "", price: 0 }] }] })}>+ Add option group</button>
     </div>
     <div className="pf-desc">
-      <span>Optional extras (added on top of the price)</span>
+      <span>Included items / optional extras (already included in the main price)</span><p className="hint">These items are included in the displayed product price and are checked by default. Customers can untick an item on the homepage or product page to subtract its value from the total. Do not enter a value that is not already included in the main price.</p>
       {addons.map((addon, addonIndex) => <div className="admin-filters" key={addon.id || addonIndex}>
         <label>Extra name<input value={addon.name} placeholder="e.g. Gift box" onChange={event => updateAddon(addonIndex, { name: event.target.value })} /></label>
         <label>Extra price (₦)<input type="number" min="0" value={addon.price} onChange={event => updateAddon(addonIndex, { price: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
