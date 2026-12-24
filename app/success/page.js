@@ -27,7 +27,7 @@ export default async function Success({ searchParams }) {
       ) : (
         <><h1>Order received</h1><p>Your payment is still being confirmed by Paystack. We have saved the checkout details and will update the order status after verification.</p></>
       )}
-      {orderId && <p className="order-reference">Order reference: {orderId.slice(0, 8)}</p>}
+      {orderId && <p className="order-reference">Order reference: {orderId}</p>}{orderId && <p><a className="account-text-button" href={`/track?order=${encodeURIComponent(orderId)}`}>Track this order</a></p>}
       <div className="success-actions">
         <a className="btn" href="/">Back to the store</a>
         {waLink && <a className="btn btn-outline" href={waLink} target="_blank" rel="noreferrer">Chat on WhatsApp</a>}
