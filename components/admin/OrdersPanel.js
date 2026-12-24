@@ -37,7 +37,7 @@ export default function OrdersPanel({ orders, error, onFulfillment }) {
               <p>{order.customer?.phone} · {order.customer?.email}</p>
               <p>{order.customer?.address}</p>
               <p className="hint">{order.mode === "pod" ? `Pay on delivery · paid ${naira(order.amountPaid)} · balance ${naira(order.balanceDue)}` : `Online · ${naira(order.amountPaid)} paid`}{order.transfer ? " · Bank transfer" : ""} · {new Date(order.createdAt).toLocaleString()}</p>
-              <label className="order-status">Fulfillment<select value={order.fulfillmentStatus || "confirmed"} onChange={(event) => onFulfillment(order, event.target.value)}><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label>
+              <label className="order-status">Fulfillment<select value={order.fulfillmentStatus || "pending"} onChange={(event) => update(order, event.target.value)}><option value="pending">Awaiting payment</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped / with logistics</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label><label className="order-status">Estimated arrival<input type="date" value={order.estimatedDelivery || ""} onChange={(event) => update(order, order.fulfillmentStatus || "pending", event.target.value)} /></label>
             </article>
           ))}
         </div>
