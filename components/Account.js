@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../lib/neon-auth-client";
 import BrandLogo from "./BrandLogo";
+import BackButton from "./BackButton";
 
 const friendlyError = "We couldn’t complete that request. Check the details and try again.";
 
@@ -89,7 +90,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
     return (
       <main className="account-page">
         <section className="account-panel">
-          <nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="#orders-title">History</a><a href="/about">About us</a></nav><div className="account-heading">
+          <BackButton fallback="/" label="Back to store" /><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="#orders-title">History</a><a href="/about">About us</a></nav><div className="account-heading">
             <BrandLogo variant="emblem" className="account-logo" alt="" />
             <p className="account-kicker">VNESS ACCOUNT</p>
             <h1>{isAdmin ? "Store administrator" : "Your account"}</h1>
@@ -99,7 +100,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
             {isAdmin && <a className="btn" href="/admin">Open admin dashboard</a>}
             <button className="account-secondary" type="button" onClick={signOut} disabled={busy}>Sign out</button>
           </div>
-          {!isAdmin && (
+          {true && (
             <section className="account-orders" id="orders-title" aria-labelledby="orders-title">
               <div className="account-orders-heading">
                 <div>
@@ -138,7 +139,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
   return (
     <main className="account-page">
       <section className="account-panel account-auth-panel">
-        <a className="account-back" href="/">← Back to VNESS</a><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="/track">History</a><a href="/about">About us</a></nav>
+        <BackButton fallback="/" label="Back to store" /><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="/account?tab=history" aria-current="page">History</a><a href="/about">About us</a></nav>
         <BrandLogo variant="emblem" className="account-logo" alt="" />
         <p className="account-kicker">VNESS ACCOUNT</p>
         <h1>{mode === "verify" ? "Verify your email" : mode === "forgot-password" ? "Forgot password?" : mode === "reset-code" ? "Verify reset code" : mode === "set-password" ? "Choose a new password" : "Welcome back"}</h1>
@@ -172,6 +173,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
             {busy ? "Please wait…" : mode === "verify" ? "Verify email" : mode === "forgot-password" ? "Send reset code" : mode === "reset-code" ? "Verify reset code" : mode === "set-password" ? "Reset password" : mode === "sign-up" ? "Create account" : "Sign in"}
           </button>
         </form>
+        <p className="account-muted account-footnote">Already placed an order as a guest? <a href="/track">Track your order here</a>.</p>
         {mode === "verify" ? (
           <button className="account-text-button" type="button" disabled={busy || !email} onClick={resendCode}>Send a new verification code</button>
         ) : mode === "sign-in" ? (
