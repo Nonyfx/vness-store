@@ -40,7 +40,7 @@ export async function POST(req) {
     id, reference,
     createdAt: new Date().toISOString(),
     customer: { name, email, phone, address, ...(verifiedUser ? { userId: verifiedUser.id } : {}) },
-    items: lines.map((line) => ({ id: line.id, name: line.name, price: line.unitPrice, qty: line.qty, options: line.options, addons: line.addons })),
+    items: lines.map((line) => ({ id: line.id, name: line.name, price: line.unitPrice, qty: line.qty, options: line.options, bundleItems: line.bundleItems || [], addons: line.addons })),
     subtotal, discount, delivery, total,
     mode, amountDue, amountPaid: 0,
     balanceDue: Math.max(0, total - amountDue),

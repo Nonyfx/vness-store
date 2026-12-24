@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { naira } from "../../lib/format";
 import { normalizeMedia } from "../../lib/media";
@@ -22,44 +22,48 @@ async function shrink(file) {
 
 
 function ProductPricingFields({ product, index, onChange }) {
-  const variantsText = (product.variants || []).map(group => group.name + ":" + group.options.map(option => option.label + "|" + (option.price || 0)).join(",")).join("\\n");
-  const addonsText = (product.addons || []).map(addon => addon.name + "|" + addon.price).join("\\n");
-  const [variantsDraft, setVariantsDraft] = useState(variantsText);
-  const [addonsDraft, setAddonsDraft] = useState(addonsText);
-  const [message, setMessage] = useState("");
-  useEffect(() => { setVariantsDraft(variantsText); setAddonsDraft(addonsText); }, [product.id, variantsText, addonsText]);
-
-  function applyVariants() {
-    const variants = variantsDraft.split(/\\r?\\n/).map(line => {
-      const at = line.indexOf(":");
-      if (at < 1) return null;
-      const name = line.slice(0, at).trim();
-      const options = line.slice(at + 1).split(",").map(value => {
-        const [label, rawPrice] = value.split("|");
-        return { label: (label || "").trim(), price: Math.max(0, Math.round(Number(rawPrice) || 0)) };
-      }).filter(option => option.label);
-      return name && options.length ? { name, options } : null;
-    }).filter(Boolean);
-    if (variantsDraft.trim() && !variants.length) { setMessage("No valid options found. Use: Color:White|0,Black|5000"); return; }
-    onChange(index, { variants });
-    setMessage("Options applied. Click Save changes at the top to publish.");
-  }
-  function applyAddons() {
-    const addons = addonsDraft.split(/\\r?\\n/).map((line, row) => {
-      const separator = line.lastIndexOf("|");
-      if (separator < 1) return null;
-      const name = line.slice(0, separator).trim(), price = Number(line.slice(separator + 1).trim());
-      if (!name || !Number.isFinite(price) || price < 0) return null;
-      return { id: "addon-" + row + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, price: Math.round(price) };
-    }).filter(Boolean);
-    if (addonsDraft.trim() && !addons.length) { setMessage("No valid extras found. Use: Diamond tester|20000"); return; }
-    onChange(index, { addons });
-    setMessage("Extras applied. Click Save changes at the top to publish.");
-  }
-  return <>
-            <ProductPricingFields product={p} index={i} onChange={onChange} />
-    {message && <p className="hint" role="status">{message}</p>}
-  </>;
+  const variants = product.variants || [];
+  const addons = product.addons || [];
+  const bundleItems = product.bundleItems || [];
+  const updateVariant = (groupIndex, patch) => onChange(index, { variants: variants.map((group, i) => i === groupIndex ? { ...group, ...patch } : group) });
+  const updateVariantOption = (groupIndex, optionIndex, patch) => onChange(index, { variants: variants.map((group, i) => i === groupIndex ? { ...group, options: group.options.map((option, j) => j === optionIndex ? { ...option, ...patch } : option) } : group) });
+  const updateAddon = (addonIndex, patch) => onChange(index, { addons: addons.map((addon, i) => i === addonIndex ? { ...addon, ...patch } : addon) });
+  const updateBundle = (itemIndex, patch) => onChange(index, { bundleItems: bundleItems.map((item, i) => i === itemIndex ? { ...item, ...patch } : item) });
+  return <div className="product-pricing-editor">
+    <div className="pf-desc">
+      <span>Bundle contents (included in the main price)</span>
+      <p className="hint">Add each item included in this set and its individual value. Customers see every item checked by default. Unticking an item subtracts its value from the bundle price.</p>
+      {bundleItems.map((item, itemIndex) => <div className="admin-filters" key={item.id || itemIndex}>
+        <label>Included item<input value={item.name} placeholder="e.g. Pendant" onChange={event => updateBundle(itemIndex, { name: event.target.value })} /></label>
+        <label>Value included in bundle (₦)<input type="number" min="0" value={item.price} onChange={event => updateBundle(itemIndex, { price: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+        <button type="button" className="del" onClick={() => onChange(index, { bundleItems: bundleItems.filter((_, i) => i !== itemIndex) })}>Remove item</button>
+      </div>)}
+      <button type="button" className="ghost" onClick={() => onChange(index, { bundleItems: [...bundleItems, { id: "bundle-" + Date.now() + "-" + bundleItems.length, name: "", price: 0 }] })}>+ Add included item</button>
+    </div>
+    <div className="pf-desc">
+      <span>Product variants (optional)</span>
+      {variants.map((group, groupIndex) => <div key={groupIndex}>
+        <label>Option group<input value={group.name} placeholder="e.g. Colour" onChange={event => updateVariant(groupIndex, { name: event.target.value })} /></label>
+        {(group.options || []).map((option, optionIndex) => <div className="admin-filters" key={optionIndex}>
+          <label>Choice<input value={option.label} placeholder="e.g. Gold" onChange={event => updateVariantOption(groupIndex, optionIndex, { label: event.target.value })} /></label>
+          <label>Extra charge (₦)<input type="number" min="0" value={option.price || 0} onChange={event => updateVariantOption(groupIndex, optionIndex, { price: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+          <button type="button" className="del" onClick={() => updateVariant(groupIndex, { options: group.options.filter((_, i) => i !== optionIndex) })}>Remove choice</button>
+        </div>)}
+        <button type="button" className="ghost" onClick={() => updateVariant(groupIndex, { options: [...(group.options || []), { label: "", price: 0 }] })}>+ Add choice</button>
+        <button type="button" className="ghost" onClick={() => onChange(index, { variants: variants.filter((_, i) => i !== groupIndex) })}>Remove option group</button>
+      </div>)}
+      <button type="button" className="ghost" onClick={() => onChange(index, { variants: [...variants, { name: "", options: [{ label: "", price: 0 }] }] })}>+ Add option group</button>
+    </div>
+    <div className="pf-desc">
+      <span>Optional extras (added on top of the price)</span>
+      {addons.map((addon, addonIndex) => <div className="admin-filters" key={addon.id || addonIndex}>
+        <label>Extra name<input value={addon.name} placeholder="e.g. Gift box" onChange={event => updateAddon(addonIndex, { name: event.target.value })} /></label>
+        <label>Extra price (₦)<input type="number" min="0" value={addon.price} onChange={event => updateAddon(addonIndex, { price: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+        <button type="button" className="del" onClick={() => onChange(index, { addons: addons.filter((_, i) => i !== addonIndex) })}>Remove extra</button>
+      </div>)}
+      <button type="button" className="ghost" onClick={() => onChange(index, { addons: [...addons, { id: "addon-" + Date.now() + "-" + addons.length, name: "", price: 0 }] })}>+ Add optional extra</button>
+    </div>
+  </div>;
 }
 
 export default function ProductsPanel({ products, categories, site, onChange, onDelete, onAdd, onAppendMedia, onRemoveMedia, onMakeCover }) {
@@ -152,8 +156,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
             <select aria-label="Product category" value={p.category} onChange={(event) => onChange(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
             <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => onChange(i, { price: Number(event.target.value) })} />
             <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => onChange(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />
-            <label className="pf-desc"><span>Product options (one group per line: Color:White|0,Black|5000)</span><textarea rows="3" value={(p.variants || []).map(group => group.name + ":" + group.options.map(option => option.label + "|" + (option.price || 0)).join(",")).join("\n")} placeholder={"Color:White|0,Black|0\nSize:Small|0,Large|5000"} onChange={event => { const variants = event.target.value.split("\n").map(line => { const at=line.indexOf(":"); if(at<1) return null; return { name:line.slice(0,at).trim(), options:line.slice(at+1).split(",").map(value=>{const [label,price]=value.split("|"); return {label:label?.trim(),price:Number(price)||0};}).filter(option=>option.label) }; }).filter(group=>group?.options.length); onChange(i,{variants}); }} /></label>
-            <label className="pf-desc"><span>Optional extras (one per line: Diamond tester|20000)</span><textarea rows="3" value={(p.addons || []).map(addon => addon.name + "|" + addon.price).join("\n")} placeholder={"Diamond tester|20000\nGift box|5000"} onChange={event => { const addons=event.target.value.split("\n").map((line,index)=>{const [name,price]=line.split("|"); return {id:"addon-"+index+"-"+(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:(name||"").trim(),price:Number(price)||0};}).filter(addon=>addon.name); onChange(i,{addons}); }} /></label>
+            <ProductPricingFields product={p} index={i} onChange={onChange} />
             <label className="chk"><input type="checkbox" checked={!!p.soldOut} onChange={(event) => onChange(i, { soldOut: event.target.checked })} /> Sold out</label>
             <button className="del" onClick={() => confirm(`Delete ${p.name}?`) && onDelete(i)}>Delete</button>
           </div>

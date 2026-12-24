@@ -18,6 +18,9 @@ const MIN_TRANSFER = 100;
 function Card({ p, add, onView, viewerOpen }) {
   const media = useMemo(() => normalizeMedia(p), [p]);
   const [mediaIndex, setMediaIndex] = useState(0);
+  const [selectedBundleItems, setSelectedBundleItems] = useState(() => (p.bundleItems || []).map((item) => item.id));
+  const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
+  const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
   const current = media[mediaIndex] || null;
   const isVideo = current?.type === "video";
   const frameRef = useRef(null);
@@ -28,7 +31,7 @@ function Card({ p, add, onView, viewerOpen }) {
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
 
-  useEffect(() => { setMediaIndex(0); }, [p.id, media.length]);
+  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setAutoplay(!query.matches);
@@ -88,10 +91,11 @@ function Card({ p, add, onView, viewerOpen }) {
         <h3><a className="title-link" href={`/product/${encodeURIComponent(p.id)}`}>{p.name}</a></h3>
         <CardDescription text={p.description} />
         <p className="cat">{p.category}</p>
-        <p className="price">{naira(p.price)}</p>
+        {(p.bundleItems || []).length > 0 && <div className="card-bundle-items"><strong>Included in this set</strong>{p.bundleItems.map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
+        <p className="price">{naira(bundleTotal)}</p>
         <div className="card-actions">
           <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
-          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => (p.variants?.length || p.addons?.length) ? window.location.assign(`/product/${encodeURIComponent(p.id)}`) : add(p.id)}>{p.soldOut ? "Sold out" : (p.variants?.length || p.addons?.length) ? "Choose options" : "Add to cart"}</button>
+          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id, defaultOptions, [], selectedBundleItems)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
         </div>
       </div>
     </article>
@@ -120,9 +124,10 @@ export default function Shop({ data }) {
   const viewing = viewer ? products.find((product) => product.id === viewer.productId) : null;
   const viewingMedia = useMemo(() => (viewing ? normalizeMedia(viewing) : []), [viewing]);
 
-  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify((item.addons || []).map((addon) => typeof addon === "string" ? addon : addon.id).sort());
-  const add = (id, options = {}, addons = []) => {
-    const entry = { id, qty: 1, options, addons };
+  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify((item.bundleItems || []).slice().sort()) + "|" + JSON.stringify((item.addons || []).map((addon) => typeof addon === "string" ? addon : addon.id).sort());
+  const add = (id, options = {}, addons = [], bundleItems) => {
+    const product = products.find((item) => item.id === id);
+    const entry = { id, qty: 1, options, addons, bundleItems: bundleItems || (product?.bundleItems || []).map((item) => item.id) };
     const key = cartKey(entry);
     setCart((current) => current.some((item) => cartKey(item) === key) ? current.map((item) => cartKey(item) === key ? { ...item, qty: item.qty + 1 } : item) : [...current, entry]);
     setOpen(true);
@@ -148,9 +153,9 @@ export default function Shop({ data }) {
     const productId = params.get("add");
     if (!productId) return;
     const product = products.find((item) => item.id === productId && !item.soldOut);
-    let options = {}, addons = [];
-    try { options = JSON.parse(params.get("options") || "{}"); addons = JSON.parse(params.get("addons") || "[]"); } catch {}
-    if (product) add(product.id, options, Array.isArray(addons) ? addons : []);
+    let options = {}, addons = [], bundleItems;
+    try { options = JSON.parse(params.get("options") || "{}"); addons = JSON.parse(params.get("addons") || "[]"); bundleItems = JSON.parse(params.get("bundleItems") || "null"); } catch {}
+    if (product) add(product.id, options, Array.isArray(addons) ? addons : [], Array.isArray(bundleItems) ? bundleItems : undefined);
     window.history.replaceState({}, "", window.location.pathname + window.location.hash);
   }, [cartReady]);
   useEffect(() => {
@@ -159,7 +164,7 @@ export default function Shop({ data }) {
       if (saved && Array.isArray(saved.items)) {
         const restored = saved.items
           .filter((item) => item && typeof item.id === "string" && products.some((product) => product.id === item.id && !product.soldOut))
-          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)), options: item.options && typeof item.options === "object" ? item.options : {}, addons: Array.isArray(item.addons) ? item.addons : [] }));
+          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)), options: item.options && typeof item.options === "object" ? item.options : {}, addons: Array.isArray(item.addons) ? item.addons : [], bundleItems: Array.isArray(item.bundleItems) ? item.bundleItems : (products.find((product) => product.id === item.id)?.bundleItems || []).map((entry) => entry.id) }));
         if (restored.length) setCart(restored);
         if (typeof saved.code === "string") setCode(saved.code);
       }
@@ -339,7 +344,7 @@ export default function Shop({ data }) {
           <>
             {t.lines.map((l) => (
               <div className="line" key={cartKey(l)}>
-                <div><strong>{l.name}</strong><small>{Object.entries(l.options || {}).map(([name,value]) => name + ": " + value).join(" · ")}{l.addons?.length ? " · " + l.addons.map(addon => addon.name).join(", ") : ""}</small><small>{naira(l.unitPrice)} each · {naira(l.lineTotal)} total</small></div>
+                <div><strong>{l.name}</strong><small>{Object.entries(l.options || {}).map(([name,value]) => name + ": " + value).join(" · ")}{l.bundleItems?.length ? " · " + l.bundleItems.map(item => item.name).join(", ") : ""}{l.addons?.length ? " · " + l.addons.map(addon => addon.name).join(", ") : ""}</small><small>{naira(l.unitPrice)} each · {naira(l.lineTotal)} total</small></div>
                 <div className="qty">
                   <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(cartKey(l), -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(cartKey(l), 1)}>+</button>
                 </div>

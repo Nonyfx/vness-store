@@ -19,7 +19,7 @@ export async function GET(req) {
     id: order.id, createdAt: order.createdAt, status: order.status,
     fulfillmentStatus: order.fulfillmentStatus || "pending",
     estimatedDelivery: order.estimatedDelivery || null,
-    items: (order.items || []).map(item => ({ name: item.name, qty: item.qty, price: item.price, options: item.options || {}, addons: item.addons || [] })),
+    items: (order.items || []).map(item => ({ name: item.name, qty: item.qty, price: item.price, options: item.options || {}, bundleItems: item.bundleItems || [], addons: item.addons || [] })),
     total: order.total, amountPaid: order.amountPaid || 0, balanceDue: order.balanceDue || 0,
   } });
 }
