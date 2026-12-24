@@ -95,7 +95,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
             <h1>{isAdmin ? "Store administrator" : "Your account"}</h1>
             <p className="account-muted">Signed in as {user.email}</p>
           </div>
-          <div className="account-actions">
+          <div className="account-actions"><a className="account-secondary" href="/track">Track an order</a>
             {isAdmin && <a className="btn" href="/admin">Open admin dashboard</a>}
             <button className="account-secondary" type="button" onClick={signOut} disabled={busy}>Sign out</button>
           </div>
