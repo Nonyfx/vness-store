@@ -4,6 +4,7 @@ import WhatsAppIcon from "./WhatsAppIcon";
 import { AccountIcon } from "./MediaIcons";
 import { naira } from "../lib/format";
 import { whatsappLink } from "../lib/whatsapp";
+import BackButton from "./BackButton";
 
 function fillAmounts(text, site) {
   return String(text || "")
@@ -21,7 +22,7 @@ export default function AboutPage({ site }) {
 
   return (
     <>
-      <header className="about-head">
+      <header className="about-head"><BackButton fallback="/" label="Back to store" />
         <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
         <div className="about-head-links">
           <nav aria-label="Pages">
