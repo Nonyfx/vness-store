@@ -516,3 +516,5 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
 .site-back{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--gold2);padding:9px 14px;border-radius:6px;cursor:pointer;font-size:14px}
 .site-back:hover{border-color:var(--gold);background:#201b10}
 .account-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--gold2)}
+
+@media(max-width:700px){.track-head{flex-wrap:wrap;gap:12px}.about-head{flex-wrap:wrap}.adm .abar{flex-wrap:wrap}.adm .abar h1{width:100%}}
