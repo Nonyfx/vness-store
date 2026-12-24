@@ -6,6 +6,7 @@ const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], v
 const sans = Manrope({ subsets: ["latin"], variable: "--sans" });
 
 export const metadata = {
+  metadataBase: new URL("https://vness-store.vercel.app"),
   title: "VNESS | Jewelry & Watches",
   description: "Hand-picked pieces for everyday shine, delivered across Nigeria.",
   icons: { icon: "/icon.png", apple: "/brand/vness-logo.png" },
