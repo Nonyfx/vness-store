@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import BrandLogo from "./BrandLogo";
+import BackButton from "./BackButton";
 
 const naira = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
 const labels = { pending: "Awaiting payment", confirmed: "Confirmed", processing: "Processing", shipped: "Shipped / with logistics", delivered: "Delivered", cancelled: "Cancelled" };
@@ -24,7 +25,7 @@ export default function TrackOrder({ initialOrder = "" }) {
     finally { setBusy(false); }
   }
   return <main className="track-page">
-    <header className="track-head"><a href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /> VNESS</a><a href="/account">Account</a></header>
+    <header className="track-head"><BackButton fallback="/" label="Back to store" /><a href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /> VNESS</a><a href="/account">Account</a></header>
     <section className="track-panel">
       <p className="account-kicker">VNESS ORDER SUPPORT</p><h1>Track your order</h1>
       <p className="account-muted">Enter your order reference and the email or phone number used at checkout.</p>
