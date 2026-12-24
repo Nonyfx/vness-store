@@ -21,6 +21,9 @@ function Card({ p, add, onView, viewerOpen }) {
   const [selectedBundleItems, setSelectedBundleItems] = useState(() => (p.bundleItems || []).map((item) => item.id));
   const [selectedExtras, setSelectedExtras] = useState(() => (p.addons || []).map((item) => item.id));
   const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0) - (p.addons || []).filter((item) => !selectedExtras.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
+  const variantTotal = (p.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === defaultOptions[group.name])?.price) || 0), 0);
+  const cardTotal = bundleTotal + variantTotal;
+  const unavailableAtZero = cardTotal <= 0;
   const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
   const current = media[mediaIndex] || null;
   const isVideo = current?.type === "video";
@@ -93,10 +96,10 @@ function Card({ p, add, onView, viewerOpen }) {
         <CardDescription text={p.description} />
         <p className="cat">{p.category}</p>
         {((p.bundleItems || []).length > 0 || (p.addons || []).length > 0) && <div className="card-bundle-items"><strong>Included items — untick to remove</strong>{(p.bundleItems || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}{(p.addons || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedExtras.includes(item.id)} onChange={(event) => setSelectedExtras((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
-        <p className="price">{naira(bundleTotal)}</p>
+        <p className="price">{naira(cardTotal)}</p>
         <div className="card-actions">
           <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
-          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id, defaultOptions, selectedExtras, selectedBundleItems)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
+          <button type="button" className="add-btn" disabled={p.soldOut || unavailableAtZero} aria-disabled={p.soldOut || unavailableAtZero} title={unavailableAtZero ? "Select at least one included item before adding to cart" : undefined} onClick={() => { if (!p.soldOut && !unavailableAtZero) add(p.id, defaultOptions, selectedExtras, selectedBundleItems); }}>{p.soldOut ? "Sold out" : unavailableAtZero ? "Select an item" : "Add to cart"}</button>
         </div>
       </div>
     </article>
@@ -139,8 +142,10 @@ export default function Shop({ data }) {
   const list = products.filter((product) => cat === "All" || product.category === cat);
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const podAvailable = t.lines.length > 0 && t.lines.every((line) => line.paymentOnDelivery !== false);
   const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
-  const amountDue = mode === "pod" ? commitment : t.total;
+  const effectiveMode = podAvailable ? mode : "online";
+  const amountDue = effectiveMode === "pod" ? commitment : t.total;
   const transferEligible = amountDue >= MIN_TRANSFER;
   const activePayMethod = payMethod === "transfer" && !transferEligible ? "checkout" : payMethod;
   const secondsLeft = transfer?.expiresAt ? Math.max(0, Math.floor((new Date(transfer.expiresAt).getTime() - now) / 1000)) : 0;
@@ -211,7 +216,7 @@ export default function Shop({ data }) {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: cart, code, mode, paymentMethod: activePayMethod }),
+        body: JSON.stringify({ ...f, items: cart, code, mode: effectiveMode, paymentMethod: activePayMethod }),
       });
       const d = await r.json();
       if (d.transfer) {
@@ -368,7 +373,7 @@ export default function Shop({ data }) {
 
             <div className="modes">
               <label><input type="radio" name="paymode" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
-              <label><input type="radio" name="paymode" checked={mode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>
+              {podAvailable && <label><input type="radio" name="paymode" checked={effectiveMode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>}{!podAvailable && <p className="hint">Pay on delivery is not available for one or more products in this cart.</p>}
             </div>
             <div className="pay-method">
               <h3>Payment method</h3>

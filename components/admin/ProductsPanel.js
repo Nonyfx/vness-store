@@ -155,7 +155,9 @@ export default function ProductsPanel({ products, categories, site, onChange, on
             </label>
             <select aria-label="Product category" value={p.category} onChange={(event) => onChange(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
             <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => onChange(i, { price: Number(event.target.value) })} />
+            <label className="chk"><input type="checkbox" checked={p.paymentOnDelivery !== false} onChange={(event) => onChange(i, { paymentOnDelivery: event.target.checked })} /> Allow Pay on Delivery for this product</label>
             <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => onChange(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />
+            <label className="chk"><input type="checkbox" checked={!!p.freeShipping} onChange={(event) => onChange(i, { freeShipping: event.target.checked })} /> Free shipping for this product</label>
             <ProductPricingFields product={p} index={i} onChange={onChange} />
             <label className="chk"><input type="checkbox" checked={!!p.soldOut} onChange={(event) => onChange(i, { soldOut: event.target.checked })} /> Sold out</label>
             <button className="del" onClick={() => confirm(`Delete ${p.name}?`) && onDelete(i)}>Delete</button>

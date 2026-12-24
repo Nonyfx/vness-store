@@ -33,6 +33,8 @@ export async function POST(req) {
         addons: Array.isArray(p.addons) ? p.addons.slice(0, 30).map((addon, index) => ({ id: String(addon.id || "addon-" + index).slice(0, 60), name: String(addon.name || "").slice(0, 80), price: num(addon.price) })).filter((addon) => addon.name) : [],
         bundleItems: Array.isArray(p.bundleItems) ? p.bundleItems.slice(0, 30).map((item, index) => ({ id: String(item.id || "bundle-" + index).slice(0, 60), name: String(item.name || "").slice(0, 80), price: num(item.price) })).filter((item) => item.name) : [],
         commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
+        paymentOnDelivery: p.paymentOnDelivery !== false,
+        freeShipping: !!p.freeShipping,
         soldOut: !!p.soldOut,
         media,
         images: media.filter((item) => item.type === "image").map((item) => item.url),
