@@ -42,7 +42,7 @@ export default function TrackOrder({ initialOrder = "" }) {
         <p className="account-muted">Payment: {result.status}</p>
         <p>Order placed: {new Date(result.createdAt).toLocaleString()}</p>
         <p>Estimated arrival: <strong>{result.estimatedDelivery ? new Date(result.estimatedDelivery + "T00:00:00").toLocaleDateString() : "Not available yet"}</strong></p>
-        <h2>Items</h2>{result.items.map((item,index)=><div className="track-item" key={index}><strong>{item.qty} × {item.name}</strong><span>{naira(item.price * item.qty)}</span>{Object.entries(item.options).map(([key,value])=><small key={key}>{key}: {value}</small>)}{(item.bundleItems || []).map(bundle=><small key={bundle.id}>Included: {bundle.name}</small>)}{item.addons.map(addon=><small key={addon.id}>+ {addon.name}</small>)}</div>)}
+        <h2>Items</h2>{result.items.map((item,index)=><div className="track-item" key={index}><strong>{item.qty} × {item.name}</strong><span>{naira(item.price * item.qty)}</span>{Object.entries(item.options || {}).map(([key,value])=><small key={key}>{key}: {value}</small>)}{(item.bundleItems || []).map(bundle=><small key={bundle.id}>Included: {bundle.name}</small>)}{(item.addons || []).map(addon=><small key={addon.id}>+ {addon.name}</small>)}</div>)}
         <div className="track-status"><span>Total</span><strong>{naira(result.total)}</strong></div>
         <p className="account-muted">Paid: {naira(result.amountPaid)} · Balance: {naira(result.balanceDue)}</p>
       </article>}
