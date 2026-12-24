@@ -170,7 +170,7 @@ export default function Shop({ data }) {
       if (saved && Array.isArray(saved.items)) {
         const restored = saved.items
           .filter((item) => item && typeof item.id === "string" && products.some((product) => product.id === item.id && !product.soldOut))
-          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)), options: item.options && typeof item.options === "object" ? item.options : {}, addons: Array.isArray(item.addons) ? item.addons : [], bundleItems: Array.isArray(item.bundleItems) ? item.bundleItems : (products.find((product) => product.id === item.id)?.bundleItems || []).map((entry) => entry.id) }));
+          .map((item) => ({ id: item.id, qty: Math.max(1, Math.min(20, Number(item.qty) | 0)), options: item.options && typeof item.options === "object" ? item.options : {}, addons: [], bundleItems: Array.isArray(item.bundleItems) ? item.bundleItems : (products.find((product) => product.id === item.id)?.bundleItems || []).map((entry) => entry.id) }));
         if (restored.length) setCart(restored);
         if (typeof saved.code === "string") setCode(saved.code);
       }
