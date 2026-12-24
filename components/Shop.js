@@ -19,7 +19,8 @@ function Card({ p, add, onView, viewerOpen }) {
   const media = useMemo(() => normalizeMedia(p), [p]);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [selectedBundleItems, setSelectedBundleItems] = useState(() => (p.bundleItems || []).map((item) => item.id));
-  const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
+  const [selectedExtras, setSelectedExtras] = useState(() => (p.addons || []).map((item) => item.id));
+  const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0) - (p.addons || []).filter((item) => !selectedExtras.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
   const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
   const current = media[mediaIndex] || null;
   const isVideo = current?.type === "video";
@@ -31,7 +32,7 @@ function Card({ p, add, onView, viewerOpen }) {
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
 
-  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems]);
+  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); setSelectedExtras((p.addons || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems, p.addons]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setAutoplay(!query.matches);
@@ -91,11 +92,11 @@ function Card({ p, add, onView, viewerOpen }) {
         <h3><a className="title-link" href={`/product/${encodeURIComponent(p.id)}`}>{p.name}</a></h3>
         <CardDescription text={p.description} />
         <p className="cat">{p.category}</p>
-        {(p.bundleItems || []).length > 0 && <div className="card-bundle-items"><strong>Included in this set</strong>{p.bundleItems.map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
+        {((p.bundleItems || []).length > 0 || (p.addons || []).length > 0) && <div className="card-bundle-items"><strong>Included items — untick to remove</strong>{(p.bundleItems || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}{(p.addons || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedExtras.includes(item.id)} onChange={(event) => setSelectedExtras((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
         <p className="price">{naira(bundleTotal)}</p>
         <div className="card-actions">
           <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
-          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id, defaultOptions, [], selectedBundleItems)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
+          <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id, defaultOptions, selectedExtras, selectedBundleItems)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
         </div>
       </div>
     </article>
