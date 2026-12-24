@@ -4,6 +4,7 @@ import OrdersPanel from "../../components/admin/OrdersPanel";
 import ProductsPanel from "../../components/admin/ProductsPanel";
 import { AboutPanel, CategoriesPanel, DeliveryPanel, DiscountCodesPanel, NoticePanel } from "../../components/admin/SitePanels";
 import BrandLogo from "../../components/BrandLogo";
+import BackButton from "../../components/BackButton";
 import defaultSite from "../../data/site.json";
 import { normalizeMedia, withMedia } from "../../lib/media";
 
@@ -121,6 +122,7 @@ export default function Admin() {
 
   return (
     <main className="adm">
+      <BackButton fallback="/" label="Back to store" />
       <div className="ahead">
         <div className="abar">
           <h1><BrandLogo variant="emblem" className="admin-bar-logo" alt="" /> VNESS admin</h1>
