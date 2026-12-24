@@ -14,6 +14,7 @@ export default function ProductDetail({ product }) {
   const [bundleItems, setBundleItems] = useState(() => (product.bundleItems || []).map((item) => item.id));
   const selectedTotal = useMemo(() => Math.max(0, Number(product.price || 0) - (product.bundleItems || []).filter((item) => !bundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0)) + (product.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === options[group.name])?.price) || 0), 0) - (product.addons || []).filter((addon) => !addons.includes(addon.id)).reduce((sum, addon) => sum + Number(addon.price || 0), 0), [product, options, addons, bundleItems]);
   const current = media[index] || null;
+  const unavailableAtZero = selectedTotal <= 0;
   useEffect(() => { const next = media[(index + 1) % media.length]; if (next?.type === "image") { const image = new Image(); image.src = next.url; } }, [index, media]);
   const move = (step) => setIndex((value) => (value + step + media.length) % media.length);
   const addToCart = () => { const query = new URLSearchParams({ add: product.id, options: JSON.stringify(options), addons: JSON.stringify(addons), bundleItems: JSON.stringify(bundleItems) }); window.location.href = `/?${query.toString()}`; };
@@ -45,7 +46,7 @@ export default function ProductDetail({ product }) {
           {(product.addons || []).length > 0 && <section className="product-addons"><h3>Included items — untick to remove</h3>{product.addons.map((addon) => <label key={addon.id}><input type="checkbox" checked={addons.includes(addon.id)} onChange={(event) => setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id))}/><span>{addon.name}</span><strong>{naira(addon.price)}</strong></label>)}</section>}
           <p className="price">Your selection: {naira(selectedTotal)}</p>
           <div className="product-detail-actions">
-            {product.soldOut ? <span className="viewer-sold">Currently sold out</span> : <button className="btn" type="button" onClick={addToCart}>Add to cart</button>}
+            {product.soldOut ? <span className="viewer-sold">Currently sold out</span> : <button className="btn" type="button" disabled={unavailableAtZero} aria-disabled={unavailableAtZero} title={unavailableAtZero ? "Select at least one included item before adding to cart" : undefined} onClick={() => { if (!unavailableAtZero) addToCart(); }}>{unavailableAtZero ? "Select an item" : "Add to cart"}</button>}
             <a className="secondary" href="/">Continue shopping</a>
           </div>
         </div>
