@@ -78,7 +78,7 @@ export default function ProductViewer({ product, media, startIndex = 0, onClose,
           {current.type === "image" ? (
             <img key={current.url} src={current.url} alt={`${product.name} — photo ${index + 1} of ${count}`} />
           ) : (
-            <video key={current.url} src={current.url} controls autoPlay playsInline aria-label={`${product.name} video ${index + 1} of ${count}`} />
+            <video key={current.url} src={current.url} controls autoPlay muted playsInline preload="auto" aria-label={`${product.name} video ${index + 1} of ${count}`} />
           )}
           {count > 1 && (
             <>
