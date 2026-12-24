@@ -85,8 +85,8 @@ export default function Admin() {
     }
   }
 
-  async function setFulfillment(order, status) {
-    const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status }) });
+  async function setFulfillment(order, status, estimatedDelivery = order.estimatedDelivery || "") {
+    const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status, estimatedDelivery }) });
     const result = await response.json();
     if (!response.ok) return setMsg(result.error || "Could not update order.");
     setOrders((current) => current.map((item) => item.id === order.id ? result.order : item));
