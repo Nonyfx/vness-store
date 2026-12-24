@@ -100,8 +100,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
             {isAdmin && <a className="btn" href="/admin">Open admin dashboard</a>}
             <button className="account-secondary" type="button" onClick={signOut} disabled={busy}>Sign out</button>
           </div>
-          {true && (
-            <section className="account-orders" id="orders-title" aria-labelledby="orders-title">
+          <section className="account-orders" id="orders-title" aria-labelledby="orders-title">
               <div className="account-orders-heading">
                 <div>
                   <p className="account-kicker">YOUR PURCHASES</p>
@@ -129,8 +128,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
                   ))}
                 </div>
               )}
-            </section>
-          )}
+          </section>
         </section>
       </main>
     );
