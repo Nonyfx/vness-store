@@ -9,7 +9,7 @@ import WhatsAppFab from "./WhatsAppFab";
 import BrandLogo from "./BrandLogo";
 import ProductViewer from "./ProductViewer";
 import CardDescription from "./CardDescription";
-import { AccountIcon, CloseIcon, EyeIcon, MuteIcon, PlayIcon, SearchIcon, SoundIcon } from "./MediaIcons";
+import { AccountIcon, EyeIcon, MuteIcon, PlayIcon, SoundIcon } from "./MediaIcons";
 
 const naira = (n) => "₦" + n.toLocaleString("en-NG");
 const PAGE_SIZE = 24;
@@ -17,8 +17,9 @@ const MIN_TRANSFER = 100;
 
 function Card({ p, add, onView, viewerOpen }) {
   const media = useMemo(() => normalizeMedia(p), [p]);
-  const first = media[0] || null;
-  const isVideo = first?.type === "video";
+  const [mediaIndex, setMediaIndex] = useState(0);
+  const current = media[mediaIndex] || null;
+  const isVideo = current?.type === "video";
   const frameRef = useRef(null);
   const videoRef = useRef(null);
   const [muted, setMuted] = useState(true);
@@ -27,6 +28,7 @@ function Card({ p, add, onView, viewerOpen }) {
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
 
+  useEffect(() => { setMediaIndex(0); }, [p.id, media.length]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setAutoplay(!query.matches);
@@ -34,9 +36,8 @@ function Card({ p, add, onView, viewerOpen }) {
     query.addEventListener?.("change", update);
     return () => query.removeEventListener?.("change", update);
   }, []);
-
   useEffect(() => {
-    if (!isVideo) return;
+    if (!isVideo) { setInView(false); setPlaying(false); return; }
     const node = frameRef.current;
     if (!node || typeof IntersectionObserver === "undefined") { setInView(true); return; }
     const observer = new IntersectionObserver((entries) => {
@@ -44,94 +45,62 @@ function Card({ p, add, onView, viewerOpen }) {
     }, { threshold: 0.5 });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isVideo]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video) video.muted = muted;
-  }, [muted, isVideo]);
-
+  }, [isVideo, mediaIndex]);
+  useEffect(() => { if (videoRef.current) videoRef.current.muted = muted; }, [muted, isVideo, mediaIndex]);
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     let cancelled = false;
     if (inView && autoplay && !viewerOpen) {
       video.play().then(() => { if (!cancelled) setNeedsTap(false); }).catch(() => { if (!cancelled) setNeedsTap(true); });
-    } else {
-      video.pause();
-    }
+    } else video.pause();
     return () => { cancelled = true; };
-  }, [inView, autoplay, viewerOpen, isVideo]);
-
-  const openViewer = () => { if (media.length) onView(0); };
+  }, [inView, autoplay, viewerOpen, isVideo, mediaIndex]);
+  const openViewer = () => { if (media.length) onView(mediaIndex); };
+  const move = (step) => setMediaIndex((value) => (value + step + media.length) % media.length);
   const showPlay = isVideo && !playing && (!autoplay || needsTap);
-
   function playVideo() {
-    const video = videoRef.current;
-    if (!video) return;
-    video.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
+    if (!videoRef.current) return;
+    videoRef.current.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
   }
 
   return (
     <article className="card">
       <div className={"img" + (isVideo ? " video" : "")} ref={frameRef}>
-        {!first && <span className="initial">{p.name[0]}</span>}
-        {first?.type === "image" && (
-          <img src={first.url} alt={p.name} loading="lazy" decoding="async" onError={(event) => (event.currentTarget.style.display = "none")} />
-        )}
-        {isVideo && (
-          <video
-            ref={videoRef}
-            src={first.url}
-            muted={muted}
-            loop
-            playsInline
-            preload="metadata"
-            aria-label={`${p.name} video`}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onError={(event) => (event.currentTarget.style.display = "none")}
-          />
-        )}
-        <button
-          type="button"
-          className="media-open"
-          onClick={openViewer}
-          disabled={!media.length}
-          aria-label={media.length ? `View ${p.name} — ${media.length} ${media.length === 1 ? "item" : "items"}` : `${p.name} has no photos yet`}
-        >
+        {!current && <span className="initial">{p.name[0]}</span>}
+        {current?.type === "image" && <img key={current.url} src={current.url} alt={p.name} loading="lazy" decoding="async" onError={(event) => (event.currentTarget.style.display = "none")} />}
+        {isVideo && <video key={current.url} ref={videoRef} src={current.url} muted={muted} loop playsInline preload="metadata" aria-label={`${p.name} video`} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={(event) => (event.currentTarget.style.display = "none")} />}
+        <button type="button" className="media-open" onClick={openViewer} disabled={!media.length} aria-label={`Open ${p.name} product photos`}>
           {media.length > 0 && <span className="view-pill"><EyeIcon /> View</span>}
         </button>
-        {isVideo && (
-          <button type="button" className="mute-btn" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Unmute video" : "Mute video"} aria-pressed={!muted}>
-            {muted ? <MuteIcon /> : <SoundIcon />}
-          </button>
-        )}
-        {isVideo && showPlay && (
-          <button type="button" className="play-btn" onClick={playVideo} aria-label={`Play ${p.name} video`}><PlayIcon /></button>
-        )}
+        {isVideo && <button type="button" className="mute-btn" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Unmute video" : "Mute video"} aria-pressed={!muted}>{muted ? <MuteIcon /> : <SoundIcon />}</button>}
+        {isVideo && showPlay && <button type="button" className="play-btn" onClick={playVideo} aria-label={`Play ${p.name} video`}><PlayIcon /></button>}
         {isVideo && <span className="media-badge">Video</span>}
-        {media.length > 1 && <em>{media.length} items</em>}
+        {media.length > 1 && <>
+          <button type="button" className="card-media-nav prev" onClick={(event) => { event.stopPropagation(); move(-1); }} aria-label="Previous product photo">‹</button>
+          <button type="button" className="card-media-nav next" onClick={(event) => { event.stopPropagation(); move(1); }} aria-label="Next product photo">›</button>
+          <div className="card-media-dots" aria-label={`Photo ${mediaIndex + 1} of ${media.length}`}>
+            {media.map((item, index) => <button key={item.type + item.url} type="button" className={index === mediaIndex ? "active" : ""} onClick={(event) => { event.stopPropagation(); setMediaIndex(index); }} aria-label={`Show photo ${index + 1}`} aria-current={index === mediaIndex ? "true" : undefined} />)}
+          </div>
+        </>}
       </div>
       <div className="info">
-        <h3><button type="button" className="title-link" onClick={openViewer}>{p.name}</button></h3>
+        <h3><a className="title-link" href={`/product/${encodeURIComponent(p.id)}`}>{p.name}</a></h3>
         <CardDescription text={p.description} />
         <p className="cat">{p.category}</p>
         <p className="price">{naira(p.price)}</p>
         <div className="card-actions">
-          <button type="button" className="view-btn" disabled={!media.length} onClick={openViewer}>View</button>
+          <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
           <button type="button" className="add-btn" disabled={p.soldOut} onClick={() => add(p.id)}>{p.soldOut ? "Sold out" : "Add to cart"}</button>
         </div>
       </div>
     </article>
   );
 }
-
 export default function Shop({ data }) {
   const { products, site } = data;
   const categories = site.categories?.length ? site.categories : [...new Set(products.map((product) => product.category).filter(Boolean))];
   const [cat, setCat] = useState("All");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [cart, setCart] = useState([]);
   const [cartReady, setCartReady] = useState(false);
@@ -158,7 +127,7 @@ export default function Shop({ data }) {
   const chg = (id, d) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: x.qty + d } : x)).filter((x) => x.qty > 0));
   const t = useMemo(() => price(cart, code, data), [cart, code]);
   const count = cart.reduce((s, x) => s + x.qty, 0);
-  const list = products.filter((product) => (cat === "All" || product.category === cat) && (!search.trim() || product.name.toLowerCase().includes(search.trim().toLowerCase())));
+  const list = products.filter((product) => cat === "All" || product.category === cat);
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
@@ -170,6 +139,15 @@ export default function Shop({ data }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
 
+  useEffect(() => {
+    if (!cartReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("add");
+    if (!productId) return;
+    const product = products.find((item) => item.id === productId && !item.soldOut);
+    if (product) add(product.id);
+    window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+  }, [cartReady]);
   useEffect(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "null");
@@ -277,28 +255,6 @@ export default function Shop({ data }) {
           </nav>
         </div>
         <a className="account-link" href="/account"><AccountIcon /> Account</a>
-        <form
-          className="top-search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-          }}
-        >
-          <SearchIcon />
-          <input
-            type="search"
-            value={search}
-            placeholder="Search the collection"
-            aria-label="Search the collection"
-            onChange={(event) => { setSearch(event.target.value); setPage(0); }}
-          />
-          {search && (
-            <button type="button" className="top-search-clear" onClick={() => { setSearch(""); setPage(0); }} aria-label="Clear search">
-              <CloseIcon />
-            </button>
-          )}
-        </form>
         <button className="cartbtn" onClick={() => setOpen(true)}>Cart ({count})</button>
       </header>
 
@@ -321,7 +277,7 @@ export default function Shop({ data }) {
         </div>
         <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} onView={(index) => setViewer({ productId: product.id, index })} viewerOpen={!!viewer} />)}</div>
         {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
-        {list.length === 0 && <p className="empty-results">No products match your search.</p>}
+        {list.length === 0 && <p className="empty-results">New pieces are coming soon. Please check back shortly.</p>}
       </section>
 
       <footer>
