@@ -28,6 +28,8 @@ export async function POST(req) {
   const data = await getData();
   const { lines, subtotal, delivery, total, discount } = price(b.items, clean(b.code, 60), data);
   if (!lines.length) return NextResponse.json({ error: "Your cart is empty or products are unavailable." }, { status: 400 });
+  if (lines.some((line) => line.unitPrice <= 0)) return NextResponse.json({ error: "Each product must have a positive amount. Select at least one included item before checkout." }, { status: 400 });
+  if (b.mode === "pod" && lines.some((line) => line.paymentOnDelivery === false)) return NextResponse.json({ error: "Pay on delivery is not available for one or more products in your order." }, { status: 400 });
   const mode = b.mode === "pod" ? "pod" : "online";
   const defaultCommitment = Math.max(0, Math.round(Number(data.site.commitmentFee) || 5000));
   const commitmentFee = mode === "pod"
