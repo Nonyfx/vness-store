@@ -480,3 +480,15 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
 .product-pricing-editor .admin-filters input{width:100%;min-width:0;padding:10px;background:var(--bg);border:1px solid var(--line);color:var(--ivory);border-radius:5px}
 .product-pricing-editor button{justify-self:start}
 @media(max-width:640px){.product-pricing-editor .admin-filters{grid-template-columns:1fr 1fr}.product-pricing-editor .admin-filters .del{grid-column:1/-1}}
+
+
+/* Desktop product cards: equal-height cards and consistently bottom-aligned actions */
+@media (min-width: 761px){
+  .grid{align-items:stretch}
+  .grid>.card{height:100%;display:flex;flex-direction:column;min-width:0}
+  .grid>.card>.img{flex:0 0 auto}
+  .grid>.card>.info{flex:1;display:flex;flex-direction:column;min-width:0}
+  .grid>.card>.info>.card-actions{margin-top:auto;padding-top:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+  .grid>.card>.info>.card-actions>*{min-width:0;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center}
+}
+.card-actions .add-btn:disabled{opacity:.32;filter:grayscale(1);cursor:not-allowed;pointer-events:none;box-shadow:none;transform:none}
