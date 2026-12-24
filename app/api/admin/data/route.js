@@ -31,6 +31,7 @@ export async function POST(req) {
         price: num(p.price),
         variants: Array.isArray(p.variants) ? p.variants.slice(0, 10).map((group) => ({ name: String(group.name || "Option").slice(0, 40), options: (Array.isArray(group.options) ? group.options : []).slice(0, 30).map((option) => ({ label: String(option.label || "").slice(0, 60), price: num(option.price) })).filter((option) => option.label) })).filter((group) => group.options.length) : [],
         addons: Array.isArray(p.addons) ? p.addons.slice(0, 30).map((addon, index) => ({ id: String(addon.id || "addon-" + index).slice(0, 60), name: String(addon.name || "").slice(0, 80), price: num(addon.price) })).filter((addon) => addon.name) : [],
+        bundleItems: Array.isArray(p.bundleItems) ? p.bundleItems.slice(0, 30).map((item, index) => ({ id: String(item.id || "bundle-" + index).slice(0, 60), name: String(item.name || "").slice(0, 80), price: num(item.price) })).filter((item) => item.name) : [],
         commitmentFee: p.commitmentFee === "" || p.commitmentFee == null ? null : num(p.commitmentFee),
         soldOut: !!p.soldOut,
         media,
