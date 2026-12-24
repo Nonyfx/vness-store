@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { naira } from "../../lib/format";
 import { normalizeMedia } from "../../lib/media";
@@ -42,7 +42,7 @@ function ProductPricingFields({ product, index, onChange }) {
     </div>
     <div className="pf-desc">
       <span>Product variants (optional)</span>
-      {variants.map((group, groupIndex) => <div key={group.name + groupIndex}>
+      {variants.map((group, groupIndex) => <div key={groupIndex}>
         <label>Option group<input value={group.name} placeholder="e.g. Colour" onChange={event => updateVariant(groupIndex, { name: event.target.value })} /></label>
         {(group.options || []).map((option, optionIndex) => <div className="admin-filters" key={optionIndex}>
           <label>Choice<input value={option.label} placeholder="e.g. Gold" onChange={event => updateVariantOption(groupIndex, optionIndex, { label: event.target.value })} /></label>
