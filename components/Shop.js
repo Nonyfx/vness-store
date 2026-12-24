@@ -34,7 +34,7 @@ function Card({ p, add, onView, viewerOpen }) {
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
 
-  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems, p.addons]);
+  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setAutoplay(!query.matches);
@@ -93,7 +93,7 @@ function Card({ p, add, onView, viewerOpen }) {
       <div className="info">
         <h3><a className="title-link" href={`/product/${encodeURIComponent(p.id)}`}>{p.name}</a></h3>
         <CardDescription text={p.description} />
-        <p className="cat">{p.category}</p>
+        <p className="cat">{(p.categories || [p.category]).filter(Boolean).join(" · ")}</p>
         {(p.bundleItems || []).length > 0 && <div className="card-bundle-items"><strong>Included items — untick to remove</strong>{(p.bundleItems || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
         <p className="price">{naira(cardTotal)}</p>
         <div className="card-actions">
