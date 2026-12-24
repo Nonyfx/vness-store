@@ -40,12 +40,12 @@ export async function POST(req) {
     id, reference,
     createdAt: new Date().toISOString(),
     customer: { name, email, phone, address, ...(verifiedUser ? { userId: verifiedUser.id } : {}) },
-    items: lines.map(({ id: productId, name: productName, price: itemPrice, qty }) => ({ id: productId, name: productName, price: itemPrice, qty })),
+    items: lines.map((line) => ({ id: line.id, name: line.name, price: line.unitPrice, qty: line.qty, options: line.options, addons: line.addons })),
     subtotal, discount, delivery, total,
     mode, amountDue, amountPaid: 0,
     balanceDue: Math.max(0, total - amountDue),
     status: amountDue > 0 ? "pending" : "confirmed",
-    fulfillmentStatus: "confirmed",
+    fulfillmentStatus: amountDue === 0 ? "confirmed" : "pending",
     paymentProvider: "paystack",
   };
   try { await saveOrder(order); }

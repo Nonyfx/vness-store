@@ -26,7 +26,7 @@ export default function AboutPage({ site }) {
         <div className="about-head-links">
           <nav aria-label="Pages">
             <a href="/">Shop</a>
-            <a href="/about" aria-current="page">About</a>
+            <a href="/about" aria-current="page">About us</a>
           </nav>
           <a className="account-link" href="/account"><AccountIcon /> Account</a>
         </div>

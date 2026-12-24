@@ -89,18 +89,18 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
     return (
       <main className="account-page">
         <section className="account-panel">
-          <div className="account-heading">
+          <nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="#orders-title">History</a><a href="/about">About us</a><a href="/track">Track order</a></nav><div className="account-heading">
             <BrandLogo variant="emblem" className="account-logo" alt="" />
             <p className="account-kicker">VNESS ACCOUNT</p>
             <h1>{isAdmin ? "Store administrator" : "Your account"}</h1>
             <p className="account-muted">Signed in as {user.email}</p>
           </div>
-          <div className="account-actions">
+          <div className="account-actions"><a className="account-secondary" href="/track">Track an order</a>
             {isAdmin && <a className="btn" href="/admin">Open admin dashboard</a>}
             <button className="account-secondary" type="button" onClick={signOut} disabled={busy}>Sign out</button>
           </div>
           {!isAdmin && (
-            <section className="account-orders" aria-labelledby="orders-title">
+            <section className="account-orders" id="orders-title" aria-labelledby="orders-title">
               <div className="account-orders-heading">
                 <div>
                   <p className="account-kicker">YOUR PURCHASES</p>
@@ -119,7 +119,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
                         <span>{order.fulfillmentStatus || "confirmed"}</span>
                       </div>
                       <p>{order.items?.map((item) => `${item.qty} × ${item.name}`).join(", ")}</p>
-                      <p className="account-muted">{new Date(order.createdAt).toLocaleDateString()} · {order.status}</p>
+                      <p className="account-muted">{new Date(order.createdAt).toLocaleDateString()} · Payment: {order.status} · {order.estimatedDelivery ? "Estimated arrival: " + new Date(order.estimatedDelivery + "T00:00:00").toLocaleDateString() : "Arrival date pending"}</p><a className="account-text-button" href={"/track?order=" + encodeURIComponent(order.id)}>Track this order</a>
                       <div className="account-order-top account-order-total">
                         <span>Paid {`₦${Number(order.amountPaid || 0).toLocaleString("en-NG")}`}</span>
                         <strong>Total {`₦${Number(order.total || 0).toLocaleString("en-NG")}`}</strong>
@@ -138,7 +138,7 @@ export default function Account({ user, isAdmin, orders, ordersError, nextPath }
   return (
     <main className="account-page">
       <section className="account-panel account-auth-panel">
-        <a className="account-back" href="/">← Back to VNESS</a>
+        <a className="account-back" href="/">← Back to VNESS</a><nav className="account-menu" aria-label="Account menu"><a href="/account" aria-current="page">Account</a><a href="/track">History &amp; tracking</a><a href="/about">About us</a></nav>
         <BrandLogo variant="emblem" className="account-logo" alt="" />
         <p className="account-kicker">VNESS ACCOUNT</p>
         <h1>{mode === "verify" ? "Verify your email" : mode === "forgot-password" ? "Forgot password?" : mode === "reset-code" ? "Verify reset code" : mode === "set-password" ? "Choose a new password" : "Welcome back"}</h1>
