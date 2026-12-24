@@ -9,16 +9,29 @@
   "freeDeliveryEnabled": true,
   "freeDeliveryFrom": 200000,
   "commitmentFee": 5000,
-  "categories": ["Necklaces", "Rings", "Watches", "Clothing"],
+  "categories": [
+    "Necklaces",
+    "Rings",
+    "Watches",
+    "Clothing"
+  ],
   "about": {
     "enabled": true,
     "heading": "About VNESS",
-    "story": "VNESS is an online store serving customers across Nigeria. Our aim is to make discovering and ordering pieces you love straightforward, with clear order information and customer support when you need it.\n\nExplore the collection, review the details of each item, and contact us if you have a question before placing an order.",
-    "delivery": "We offer delivery across Nigeria. The current delivery fee is {deliveryFee} per order. Any available free-delivery offer and its qualifying order amount are shown in the store.\n\nDelivery timing and availability can vary by destination. We will confirm the expected delivery details for your location when processing your order.\n\nFor pay-on-delivery orders, the commitment fee is {commitmentFee}. The remaining balance is paid when your order arrives.",
-    "returns": "Please check your order when it arrives. If an item is damaged, faulty, or different from what you ordered, contact us as soon as possible through our WhatsApp support and include your order details and clear photos of the issue.\n\nWe will review the information and confirm the available next steps. Please keep the item and its original packaging in the condition received until we respond. Return, exchange, or refund arrangements are confirmed after the issue has been reviewed."
+    "story": "VNESS is a fashion and accessories store created to make it easier to discover beautiful pieces for everyday wear, special moments and thoughtful gifts. Our collection brings together jewellery, watches and selected fashion accessories in one convenient place.\n\nWe want every customer to shop with confidence. Each product page provides the available photos, description and price, and our team is available to help with questions before and after an order. Thank you for choosing VNESS and allowing us to be part of your style.",
+    "delivery": "We deliver to customers across Nigeria. Delivery charges are shown during checkout and may vary according to your destination and the size of your order. Where a free-shipping offer applies, the qualifying terms will be shown before you pay.\n\nAfter an order is placed, our team reviews and prepares it. When your package is handed to the delivery partner, we update its tracking status and, where available, provide an estimated arrival date. Delivery times are estimates and may change because of distance, weather or logistics delays.\n\nIf Pay on Delivery is enabled for the product, checkout will show any commitment fee required to confirm the order and the remaining balance due on arrival. Please make sure your phone number and delivery address are correct and available so the delivery team can reach you.",
+    "returns": "Please check your order as soon as it arrives. If you receive an incorrect, damaged or faulty item, contact VNESS within 48 hours of delivery through our WhatsApp support. Include your order number and clear photos or a short video showing the issue. Keep the item, tags and original packaging while we review your request.\n\nFor a change-of-mind return or exchange, contact us within 7 days of delivery. The item must be unused, unworn, unwashed, unaltered and returned with its tags, accessories and original packaging in good condition. Items showing signs of use, damage caused after delivery or missing parts may not qualify.\n\nFor hygiene and safety reasons, earrings and other hygiene-sensitive items cannot be returned for change of mind once opened or worn, unless they are faulty or incorrect.\n\nOnce an eligible return is received and inspected, we will contact you to confirm an exchange or refund. Approved refunds will be sent through the original payment method where possible; processing time depends on the payment provider. If the mistake or fault is ours, VNESS will explain and arrange the appropriate return method. For change-of-mind returns, return delivery costs may be the customer's responsibility.\n\nPlease contact us before sending any item back. This policy does not limit any rights you may have under applicable Nigerian consumer-protection laws."
   },
   "codes": {
-    "VNESS10": { "type": "percent", "value": 10, "expires": "2027-12-31" },
-    "WEEKEND5K": { "type": "fixed", "value": 5000, "expires": "2026-12-31" }
+    "VNESS10": {
+      "type": "percent",
+      "value": 10,
+      "expires": "2027-12-31"
+    },
+    "WEEKEND5K": {
+      "type": "fixed",
+      "value": 5000,
+      "expires": "2026-12-31"
+    }
   }
 }
