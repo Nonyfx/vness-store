@@ -75,8 +75,8 @@ export default function ProductsPanel({ products, categories, site, onChange, on
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.map((product, index) => ({ product, index })).filter(({ product }) =>
-      (categoryFilter === "All" || product.category === categoryFilter) &&
-      (!query || `${product.name} ${product.category} ${product.id}`.toLowerCase().includes(query))
+      (categoryFilter === "All" || (product.categories || [product.category]).includes(categoryFilter)) &&
+      (!query || `${product.name} ${(product.categories || [product.category]).join(" ")} ${product.id}`.toLowerCase().includes(query))
     );
   }, [products, search, categoryFilter]);
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -153,7 +153,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
               <span>Product description (optional)</span>
               <textarea aria-label={`Description for ${p.name || "this product"}`} value={p.description || ""} maxLength={2000} rows="2" placeholder="Shown on the product card and in the photo viewer. Leave empty to hide it on the store." onChange={(event) => onChange(i, { description: event.target.value })} />
             </label>
-            <select aria-label="Product category" value={p.category} onChange={(event) => onChange(i, { category: event.target.value })}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
+            <fieldset className="product-category-picker"><legend>Show this product in categories</legend>{categories.map((category) => { const selected = (p.categories || [p.category]).includes(category); return <label key={category}><input type="checkbox" checked={selected} onChange={(event) => { const next = event.target.checked ? [...new Set([...(p.categories || [p.category]).filter(Boolean), category])] : (p.categories || [p.category]).filter((value) => value !== category); onChange(i, { categories: next, category: next[0] || p.category }); }} />{category}</label>; })}<small>Select more than one category when a product belongs in multiple collections.</small></fieldset>
             <input aria-label="Price in naira" type="number" min="0" value={p.price} placeholder="Price in ₦" onChange={(event) => onChange(i, { price: Number(event.target.value) })} />
             <label className="chk"><input type="checkbox" checked={p.paymentOnDelivery !== false} onChange={(event) => onChange(i, { paymentOnDelivery: event.target.checked })} /> Allow Pay on Delivery for this product</label>
             <input aria-label="Pay-on-delivery commitment fee override" type="number" min="0" value={p.commitmentFee ?? ""} placeholder={`POD fee override (default ${naira(site.commitmentFee)})`} onChange={(event) => onChange(i, { commitmentFee: event.target.value === "" ? null : Number(event.target.value) })} />
