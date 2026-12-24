@@ -256,7 +256,7 @@ export default function Shop({ data }) {
           <a className="logo" href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /><span>VNESS</span></a>
           <nav>
             {categories.slice(0, 4).map((category) => <a key={category} href="#shop" onClick={() => { setCat(category); setPage(0); }}>{category}</a>)}
-            {site.about?.enabled && <a href="/about">About</a>}
+            
           </nav>
         </div>
         <a className="account-link" href="/account"><AccountIcon /> Account</a>
