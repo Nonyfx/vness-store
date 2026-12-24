@@ -492,3 +492,29 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
   .grid>.card>.info>.card-actions>*{min-width:0;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center}
 }
 .card-actions .add-btn:disabled{opacity:.32;filter:grayscale(1);cursor:not-allowed;pointer-events:none;box-shadow:none;transform:none}
+
+
+/* Admin product editor: prevent implicit grid columns and overlapping controls */
+.adm .prow{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px;min-width:0}
+.adm .pimgs{width:100%;min-width:0;min-height:0;align-content:start}
+.adm .pf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;width:100%;min-width:0}
+.adm .pf>input:first-child,.adm .pf>.pf-desc,.adm .pf>.product-pricing-editor,.adm .pf>.chk,.adm .pf>.del{grid-column:1/-1}
+.adm .pf>input,.adm .pf>select,.adm .pf>label{min-width:0}
+.adm .pf .pf-desc{width:100%;min-width:0}
+.adm .product-pricing-editor{width:100%;min-width:0;grid-column:1/-1}
+.adm .product-pricing-editor>.pf-desc{width:100%;min-width:0;overflow:visible}
+.adm .product-pricing-editor .admin-filters{grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr);align-items:end;width:100%;min-width:0}
+.adm .product-pricing-editor .admin-filters .del{grid-column:1/-1;justify-self:start}
+.adm .product-pricing-editor label{min-width:0;overflow-wrap:anywhere}
+.adm .product-pricing-editor input{min-width:0;width:100%}
+@media(max-width:640px){
+  .adm .pf{grid-template-columns:minmax(0,1fr)}
+  .adm .pf>input,.adm .pf>select,.adm .pf>.pf-desc,.adm .pf>.product-pricing-editor,.adm .pf>.chk,.adm .pf>.del{grid-column:1}
+  .adm .product-pricing-editor .admin-filters{grid-template-columns:minmax(0,1fr)}
+  .adm .product-pricing-editor .admin-filters .del{grid-column:1}
+}
+.site-back{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--gold2);padding:9px 14px;border-radius:6px;cursor:pointer;font-size:14px}
+.site-back:hover{border-color:var(--gold);background:#201b10}
+.account-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--gold2)}
+
+@media(max-width:700px){.track-head{flex-wrap:wrap;gap:12px}.about-head{flex-wrap:wrap}.adm .abar{flex-wrap:wrap}.adm .abar h1{width:100%}}

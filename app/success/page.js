@@ -1,5 +1,6 @@
 import ClearCart from "../../components/ClearCart";
 import BrandLogo from "../../components/BrandLogo";
+import BackButton from "../../components/BackButton";
 import { verifyOrderPayment } from "../../lib/orders";
 import { getData } from "../../lib/store";
 import { whatsappLink } from "../../lib/whatsapp";
@@ -20,6 +21,7 @@ export default async function Success({ searchParams }) {
 
   return (
     <main className="success">
+      <BackButton fallback="/" label="Back to store" />
       <BrandLogo variant="full" className="success-logo" alt="VNESS crest" />
       {orderId && <ClearCart />}
       {paymentState === "paid" ? (

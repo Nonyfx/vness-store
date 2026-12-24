@@ -1,4 +1,5 @@
 "use client";
+import defaultSite from "../../data/site.json";
 
 export function NoticePanel({ site, onSiteChange }) {
   return (
@@ -32,7 +33,7 @@ export function DeliveryPanel({ site, onSiteChange }) {
 }
 
 export function AboutPanel({ site, onSiteChange }) {
-  const about = { enabled: true, heading: "About VNESS", story: "", delivery: "", returns: "", ...(site.about || {}) };
+  const about = { ...defaultSite.about, ...(site.about || {}), story: site.about?.story || defaultSite.about.story, delivery: site.about?.delivery || defaultSite.about.delivery, returns: site.about?.returns || defaultSite.about.returns };
   const setAbout = (patch) => onSiteChange({ about: { ...about, ...patch } });
   return (
     <section className="about-panel">

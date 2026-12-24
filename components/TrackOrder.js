@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import BrandLogo from "./BrandLogo";
+import BackButton from "./BackButton";
 
 const naira = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
 const labels = { pending: "Awaiting payment", confirmed: "Confirmed", processing: "Processing", shipped: "Shipped / with logistics", delivered: "Delivered", cancelled: "Cancelled" };
@@ -24,7 +25,7 @@ export default function TrackOrder({ initialOrder = "" }) {
     finally { setBusy(false); }
   }
   return <main className="track-page">
-    <header className="track-head"><a href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /> VNESS</a><a href="/account">Account</a></header>
+    <header className="track-head"><BackButton fallback="/" label="Back to store" /><a href="/"><BrandLogo variant="emblem" className="logo-emblem" alt="" /> VNESS</a><a href="/account">Account</a></header>
     <section className="track-panel">
       <p className="account-kicker">VNESS ORDER SUPPORT</p><h1>Track your order</h1>
       <p className="account-muted">Enter your order reference and the email or phone number used at checkout.</p>
@@ -41,7 +42,7 @@ export default function TrackOrder({ initialOrder = "" }) {
         <p className="account-muted">Payment: {result.status}</p>
         <p>Order placed: {new Date(result.createdAt).toLocaleString()}</p>
         <p>Estimated arrival: <strong>{result.estimatedDelivery ? new Date(result.estimatedDelivery + "T00:00:00").toLocaleDateString() : "Not available yet"}</strong></p>
-        <h2>Items</h2>{result.items.map((item,index)=><div className="track-item" key={index}><strong>{item.qty} × {item.name}</strong><span>{naira(item.price * item.qty)}</span>{Object.entries(item.options).map(([key,value])=><small key={key}>{key}: {value}</small>)}{(item.bundleItems || []).map(bundle=><small key={bundle.id}>Included: {bundle.name}</small>)}{item.addons.map(addon=><small key={addon.id}>+ {addon.name}</small>)}</div>)}
+        <h2>Items</h2>{result.items.map((item,index)=><div className="track-item" key={index}><strong>{item.qty} × {item.name}</strong><span>{naira(item.price * item.qty)}</span>{Object.entries(item.options || {}).map(([key,value])=><small key={key}>{key}: {value}</small>)}{(item.bundleItems || []).map(bundle=><small key={bundle.id}>Included: {bundle.name}</small>)}{(item.addons || []).map(addon=><small key={addon.id}>+ {addon.name}</small>)}</div>)}
         <div className="track-status"><span>Total</span><strong>{naira(result.total)}</strong></div>
         <p className="account-muted">Paid: {naira(result.amountPaid)} · Balance: {naira(result.balanceDue)}</p>
       </article>}
