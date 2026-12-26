@@ -126,10 +126,18 @@ export default function Shop({ data }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [viewer, setViewer] = useState(null);
+  const [showTopButton, setShowTopButton] = useState(false);
   const viewing = viewer ? products.find((product) => product.id === viewer.productId) : null;
   const viewingMedia = useMemo(() => (viewing ? normalizeMedia(viewing) : []), [viewing]);
 
-  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify((item.bundleItems || []).map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean).sort()) + "|" + JSON.stringify((item.addons || []).map((addon) => typeof addon === "string" ? addon : addon?.id).filter(Boolean).sort());
+  const cartKey = (item) => {
+    const product = products.find((entry) => entry.id === item.id);
+    const rawOptions = item.options && typeof item.options === "object" ? item.options : {};
+    const options = Object.fromEntries((product?.variants || []).map((group) => [group.name, rawOptions[group.name] || group.options?.[0]?.label || ""]));
+    const bundleIds = (item.bundleItems || (product?.bundleItems || []).map((entry) => entry.id)).map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean).sort();
+    const addonIds = (item.addons || []).map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean).sort();
+    return item.id + "|" + JSON.stringify(options) + "|" + JSON.stringify(bundleIds) + "|" + JSON.stringify(addonIds);
+  };
   const add = (id, options = {}, addons = [], bundleItems) => {
     const product = products.find((item) => item.id === id);
     const entry = { id, qty: 1, options, addons, bundleItems: bundleItems || (product?.bundleItems || []).map((item) => item.id) };
@@ -155,6 +163,17 @@ export default function Shop({ data }) {
   const timeLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [page, cat]);
+
+  useEffect(() => {
+    const onScroll = () => setShowTopButton(window.scrollY > 450);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!cartReady) return;
@@ -295,7 +314,7 @@ export default function Shop({ data }) {
           </div>
         </div>
         <div className="grid">{pageProducts.map((product) => <Card key={product.id} p={product} add={add} onView={(index) => setViewer({ productId: product.id, index })} viewerOpen={!!viewer} />)}</div>
-        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
+        {list.length > 0 && <div className="pagination"><button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><span>Page {page + 1} of {pageCount}</span><button disabled={page + 1 >= pageCount} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>}
         {list.length === 0 && <p className="empty-results">New pieces are coming soon. Please check back shortly.</p>}
       </section>
 
@@ -376,7 +395,7 @@ export default function Shop({ data }) {
 
             <div className="modes">
               <label><input type="radio" name="paymode" checked={mode === "online"} onChange={() => setMode("online")} /> Pay in full now ({naira(t.total)})</label>
-              {podAvailable && <label><input type="radio" name="paymode" checked={effectiveMode === "pod"} onChange={() => setMode("pod")} /> Pay on delivery (commitment fee {naira(commitment)} now, {naira(Math.max(0, t.total - commitment))} on arrival)</label>}{!podAvailable && <p className="hint">Pay on delivery is not available for one or more products in this cart.</p>}
+              {podAvailable && <label><input type="radio" name="paymode" checked={effectiveMode === "pod"} onChange={() => setMode("pod")} /> {commitment > 0 ? `Pay on delivery — commitment fee ${naira(commitment)} now, ${naira(Math.max(0, t.total - commitment))} on arrival` : "Pay on delivery — pay on arrival"}</label>}{!podAvailable && <p className="hint">Pay on delivery is not available for one or more products in this cart.</p>}
             </div>
             <div className="pay-method">
               <h3>Payment method</h3>
@@ -396,6 +415,7 @@ export default function Shop({ data }) {
         {waLink && <a className="wa-help" href={waLink} target="_blank" rel="noreferrer"><WhatsAppIcon /> Questions? Chat on WhatsApp</a>}
       </aside>
       {waLink && <WhatsAppFab href={waLink} />}
+      {showTopButton && <button type="button" className="back-to-top" aria-label="Back to top" title="Back to top" onClick={() => window.scrollTo({ top: 0, left: 0, behavior: "smooth" })}>↑</button>}
       {viewing && viewingMedia.length > 0 && (
         <ProductViewer
           key={viewing.id}
