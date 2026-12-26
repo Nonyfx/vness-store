@@ -19,7 +19,8 @@ function Card({ p, add, onView, viewerOpen }) {
   const media = useMemo(() => normalizeMedia(p), [p]);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [selectedBundleItems, setSelectedBundleItems] = useState(() => (p.bundleItems || []).map((item) => item.id));
-  const defaultOptions = Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]));
+  const [selectedOptions, setSelectedOptions] = useState(() => Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""])));
+  const defaultOptions = selectedOptions;
   const bundleTotal = Math.max(0, Number(p.price || 0) - (p.bundleItems || []).filter((item) => !selectedBundleItems.includes(item.id)).reduce((sum, item) => sum + Number(item.price || 0), 0));
   const variantTotal = (p.variants || []).reduce((sum, group) => sum + (Number(group.options?.find((option) => option.label === defaultOptions[group.name])?.price) || 0), 0);
   const cardTotal = bundleTotal + variantTotal;
@@ -34,7 +35,7 @@ function Card({ p, add, onView, viewerOpen }) {
   const [playing, setPlaying] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
 
-  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); }, [p.id, media.length, p.bundleItems]);
+  useEffect(() => { setMediaIndex(0); setSelectedBundleItems((p.bundleItems || []).map((item) => item.id)); setSelectedOptions(Object.fromEntries((p.variants || []).map((group) => [group.name, group.options?.[0]?.label || ""]))); }, [p.id, media.length, p.bundleItems, p.variants]);
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setAutoplay(!query.matches);
@@ -94,11 +95,12 @@ function Card({ p, add, onView, viewerOpen }) {
         <h3><a className="title-link" href={`/product/${encodeURIComponent(p.id)}`}>{p.name}</a></h3>
         <CardDescription text={p.description} />
         <p className="cat">{(p.categories || [p.category]).filter(Boolean).join(" · ")}</p>
+        {(p.variants || []).map((group) => <label className="card-variant-choice" key={group.name}><span>{group.name}</span><select value={selectedOptions[group.name] || ""} onChange={(event) => setSelectedOptions((current) => ({ ...current, [group.name]: event.target.value }))}>{(group.options || []).map((option) => <option key={option.label} value={option.label}>{option.label}{Number(option.price) ? " (+" + naira(Number(option.price)) + ")" : ""}</option>)}</select></label>)}
         {(p.bundleItems || []).length > 0 && <div className="card-bundle-items"><strong>Included items — untick to remove</strong>{(p.bundleItems || []).map((item) => <label key={item.id}><input type="checkbox" checked={selectedBundleItems.includes(item.id)} onChange={(event) => setSelectedBundleItems((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /><span>{item.name}</span><small>{naira(item.price)}</small></label>)}</div>}
         <p className="price">{naira(cardTotal)}</p>
         <div className="card-actions">
           <a className="view-btn" href={`/product/${encodeURIComponent(p.id)}`}>Product details</a>
-          <button type="button" className="add-btn" disabled={p.soldOut || unavailableAtZero} aria-disabled={p.soldOut || unavailableAtZero} title={unavailableAtZero ? "Select at least one included item before adding to cart" : undefined} onClick={() => { if (!p.soldOut && !unavailableAtZero) add(p.id, defaultOptions, [], selectedBundleItems); }}>{p.soldOut ? "Sold out" : unavailableAtZero ? "Select an item" : "Add to cart"}</button>
+          <button type="button" className="add-btn" disabled={p.soldOut || unavailableAtZero} aria-disabled={p.soldOut || unavailableAtZero} title={unavailableAtZero ? "Select at least one included item before adding to cart" : undefined} onClick={() => { if (!p.soldOut && !unavailableAtZero) add(p.id, selectedOptions, [], selectedBundleItems); }}>{p.soldOut ? "Sold out" : unavailableAtZero ? "Select an item" : "Add to cart"}</button>
         </div>
       </div>
     </article>
@@ -136,6 +138,7 @@ export default function Shop({ data }) {
     setOpen(true);
   };
   const chg = (key, delta) => setCart((current) => current.map((item) => cartKey(item) === key ? { ...item, qty: item.qty + delta } : item).filter((item) => item.qty > 0));
+  const removeLine = (key) => setCart((current) => current.filter((item) => cartKey(item) !== key));
   const setLineAddons = (key, addonId, checked) => setCart((current) => current.map((item) => { if (cartKey(item) !== key) return item; const selected = new Set(item.addons || []); if (checked) selected.add(addonId); else selected.delete(addonId); return { ...item, addons: [...selected] }; }));
   const t = useMemo(() => price(cart, code, data), [cart, code]);
   const count = cart.reduce((s, x) => s + x.qty, 0);
@@ -351,9 +354,9 @@ export default function Shop({ data }) {
             {t.lines.map((l) => (
               <div className="line" key={cartKey(l)}>
                 <div><strong>{l.name}</strong><small>{Object.entries(l.options || {}).map(([name,value]) => name + ": " + value).join(" · ")}{l.bundleItems?.length ? " · " + l.bundleItems.map(item => item.name).join(", ") : ""}</small>{(products.find((product) => product.id === l.id)?.addons || []).length > 0 && <div className="checkout-optional-extras"><strong>Optional extras</strong>{(products.find((product) => product.id === l.id)?.addons || []).map((extra) => <label key={extra.id}><input type="checkbox" checked={(l.addons || []).includes(extra.id)} onChange={(event) => setLineAddons(cartKey(l), extra.id, event.target.checked)} /><span>{extra.name}</span><small>{naira(extra.price)}</small></label>)}</div>}<small>{naira(l.unitPrice)} each · {naira(l.lineTotal)} total</small></div>
-                <div className="qty">
-                  <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => chg(cartKey(l), -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(cartKey(l), 1)}>+</button>
-                </div>
+                <div className="cart-line-controls"><div className="qty">
+                  <button type="button" aria-label={`Reduce quantity of ${l.name}`} onClick={() => chg(cartKey(l), -1)}>−</button><span>{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} onClick={() => chg(cartKey(l), 1)}>+</button>
+                </div><button type="button" className="cart-remove" aria-label={`Remove ${l.name} from cart`} title="Remove this item" onClick={() => removeLine(cartKey(l))}>×</button></div>
               </div>
             ))}
             <input placeholder="Discount code" value={code} onChange={(e) => setCode(e.target.value)} />
