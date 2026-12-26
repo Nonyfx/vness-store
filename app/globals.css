@@ -539,3 +539,9 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
 .cart-line-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0}
 .cart-remove{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid rgba(210,105,90,.5);border-radius:8px;background:transparent;color:#e58c7d;font-size:23px;line-height:1;cursor:pointer}
 .cart-remove:hover{background:rgba(210,105,90,.12);border-color:#e58c7d}
+
+
+/* Floating return-to-top control */
+.back-to-top{position:fixed;right:22px;bottom:88px;z-index:70;width:46px;height:46px;border:1px solid var(--gold);border-radius:50%;background:linear-gradient(145deg,#f4d77b,#bd9134);color:#17130a;font-size:26px;font-weight:700;line-height:1;box-shadow:0 5px 18px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.back-to-top:hover{transform:translateY(-2px);filter:brightness(1.06)}
+@media(max-width:640px){.back-to-top{right:14px;bottom:82px;width:42px;height:42px}}
