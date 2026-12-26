@@ -531,3 +531,11 @@ button{transition:transform .12s ease,opacity .12s ease,color .12s ease,filter .
 .checkout-optional-extras label{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px}
 .checkout-optional-extras input{width:16px;height:16px;accent-color:var(--gold)}
 .checkout-optional-extras small{white-space:nowrap;color:var(--muted)}
+
+
+/* Clear product variant selectors and reliable individual cart removal */
+.card-variant-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0;color:var(--muted);font-size:13px}
+.card-variant-choice select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#171510;color:var(--text)}
+.cart-line-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0}
+.cart-remove{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid rgba(210,105,90,.5);border-radius:8px;background:transparent;color:#e58c7d;font-size:23px;line-height:1;cursor:pointer}
+.cart-remove:hover{background:rgba(210,105,90,.12);border-color:#e58c7d}
