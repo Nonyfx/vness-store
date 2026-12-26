@@ -154,7 +154,7 @@ export default function Shop({ data }) {
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const pageProducts = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const podAvailable = t.lines.length > 0 && t.lines.every((line) => line.paymentOnDelivery !== false);
-  const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? Number(site.commitmentFee) || 5000 : Number(line.commitmentFee)))));
+  const commitment = Math.min(t.total, Math.max(0, ...t.lines.map((line) => Math.max(0, line.commitmentFee == null ? (Number.isFinite(Number(site.commitmentFee)) ? Number(site.commitmentFee) : 5000) : Number(line.commitmentFee)))));
   const effectiveMode = podAvailable ? mode : "online";
   const amountDue = effectiveMode === "pod" ? commitment : t.total;
   const transferEligible = amountDue >= MIN_TRANSFER;
