@@ -165,7 +165,7 @@ export default function Shop({ data }) {
   const waLink = whatsappLink(site, "Hello VNESS, I have a question about your store.");
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [page, cat]);
 
   useEffect(() => {
