@@ -129,7 +129,7 @@ export default function Shop({ data }) {
   const viewing = viewer ? products.find((product) => product.id === viewer.productId) : null;
   const viewingMedia = useMemo(() => (viewing ? normalizeMedia(viewing) : []), [viewing]);
 
-  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify((item.bundleItems || []).slice().sort()) + "|" + JSON.stringify((item.addons || []).map((addon) => typeof addon === "string" ? addon : addon.id).sort());
+  const cartKey = (item) => item.id + "|" + JSON.stringify(item.options || {}) + "|" + JSON.stringify((item.bundleItems || []).map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean).sort()) + "|" + JSON.stringify((item.addons || []).map((addon) => typeof addon === "string" ? addon : addon?.id).filter(Boolean).sort());
   const add = (id, options = {}, addons = [], bundleItems) => {
     const product = products.find((item) => item.id === id);
     const entry = { id, qty: 1, options, addons, bundleItems: bundleItems || (product?.bundleItems || []).map((item) => item.id) };
