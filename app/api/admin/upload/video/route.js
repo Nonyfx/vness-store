@@ -1,34 +1,20 @@
-import { handleUpload } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { isAdmin } from "../../../../../lib/auth";
-
+import { createR2Upload } from "../../../../../lib/r2";
 export const dynamic = "force-dynamic";
-
 const ALLOWED_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 const MAX_BYTES = 100 * 1024 * 1024;
-
 export async function POST(req) {
-  let body;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid upload request." }, { status: 400 }); }
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   try {
-    const result = await handleUpload({
-      request: req,
-      body,
-      onBeforeGenerateToken: async (pathname) => {
-        if (!(await isAdmin())) throw new Error("Login required");
-        if (!/^products\/[a-zA-Z0-9._-]{1,80}$/.test(pathname)) throw new Error("Invalid upload path");
-        return {
-          allowedContentTypes: ALLOWED_TYPES,
-          maximumSizeInBytes: MAX_BYTES,
-          addRandomSuffix: true,
-          allowOverwrite: false,
-        };
-      },
-    });
-    return NextResponse.json(result);
+    const body = await req.json();
+    const contentType = String(body.contentType || "").toLowerCase();
+    const size = Number(body.size || 0);
+    if (!ALLOWED_TYPES.includes(contentType)) return NextResponse.json({ error: "Choose an MP4, WebM or MOV video." }, { status: 415 });
+    if (!Number.isFinite(size) || size <= 0 || size > MAX_BYTES) return NextResponse.json({ error: "Video is too large. Keep it under 100 MB." }, { status: 413 });
+    return NextResponse.json(createR2Upload({ filename: body.filename || "video.mp4", contentType }));
   } catch (error) {
-    const loginRequired = error?.message === "Login required";
-    console.error("[v0] Video upload token failed", error);
-    return NextResponse.json({ error: loginRequired ? "Login required" : "Video upload could not start. Try again." }, { status: loginRequired ? 401 : 400 });
+    console.error("[vness] R2 video upload URL failed", error);
+    return NextResponse.json({ error: error.message || "Video upload could not start." }, { status: 500 });
   }
 }
