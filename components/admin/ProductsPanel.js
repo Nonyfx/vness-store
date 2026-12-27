@@ -1,12 +1,27 @@
 "use client";
 import { useMemo, useState } from "react";
-import { upload } from "@vercel/blob/client";
 import { naira } from "../../lib/format";
 import { normalizeMedia } from "../../lib/media";
 
 const PAGE_SIZE = 25;
 const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
+async function uploadToR2(file, endpoint, onProgress) {
+  const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filename: file.name, contentType: file.type, size: file.size }) });
+  const result = await response.json();
+  if (!response.ok || !result.uploadUrl || !result.url) throw new Error(result.error || "Could not prepare the R2 upload.");
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", result.uploadUrl);
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = (event) => { if (event.lengthComputable && onProgress) onProgress(Math.round(event.loaded / event.total * 100)); };
+    xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Cloudflare R2 upload failed (HTTP ${xhr.status}). Check bucket CORS and public access settings.`));
+    xhr.onerror = () => reject(new Error("Could not reach Cloudflare R2. Check the bucket CORS policy and try again."));
+    xhr.send(file);
+  });
+  return result.url;
+}
 
 async function shrink(file) {
   const bmp = await createImageBitmap(file);
@@ -88,10 +103,8 @@ export default function ProductsPanel({ products, categories, site, onChange, on
     for (const file of Array.from(files)) {
       try {
         const blob = await shrink(file);
-        const response = await fetch("/api/admin/upload?filename=" + encodeURIComponent(file.name.replace(/\.[^.]+$/, "") + ".jpg"), { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
-        const result = await response.json();
-        if (!response.ok || !result.url) throw new Error(result.error || "Image upload failed. Try again.");
-        onAppendMedia(index, "image", result.url);
+        const url = await uploadToR2(blob, "/api/admin/upload", (percent) => setUploadMsg(`Uploading photos... ${percent}%`));
+        onAppendMedia(index, "image", url);
       } catch (error) { return setUploadMsg(error.message || "Upload failed."); }
     }
     setUploadMsg("Photos added. Press Save changes to publish.");
@@ -103,14 +116,8 @@ export default function ProductsPanel({ products, categories, site, onChange, on
     if (file.size > MAX_VIDEO_BYTES) return setUploadMsg("Video is too large. Keep it under 100 MB.");
     setUploadMsg(`Uploading ${file.name}... 0%`);
     try {
-      const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60) || "video";
-      const ext = (file.name.match(/\.[^.]+$/)?.[0] || ".mp4").toLowerCase();
-      const blob = await upload(`products/${base}${ext}`, file, {
-        access: "public",
-        handleUploadUrl: "/api/admin/upload/video",
-        onUploadProgress: (event) => setUploadMsg(`Uploading ${file.name}... ${Math.round(event.percentage)}%`),
-      });
-      onAppendMedia(index, "video", blob.url);
+      const url = await uploadToR2(file, "/api/admin/upload/video", (percent) => setUploadMsg(`Uploading ${file.name}... ${percent}%`));
+      onAppendMedia(index, "video", url);
       setUploadMsg("Video added. Press Save changes to publish.");
     } catch (error) {
       setUploadMsg(error?.message || "Video upload failed. Try again.");
