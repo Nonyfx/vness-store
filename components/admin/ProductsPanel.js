@@ -86,6 +86,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [page, setPage] = useState(0);
   const [uploadMsg, setUploadMsg] = useState("");
+  const [restoringMedia, setRestoringMedia] = useState(false);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -97,6 +98,31 @@ export default function ProductsPanel({ products, categories, site, onChange, on
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageProducts = visible.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  async function restoreExistingMedia() {
+    if (restoringMedia) return;
+    setRestoringMedia(true);
+    let restored = 0;
+    try {
+      for (let attempt = 0; attempt < 500; attempt += 1) {
+        setUploadMsg(restored ? `Restoring old product photos and videos... ${restored} files moved` : "Checking old product media...");
+        const response = await fetch("/api/admin/migrate-media", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Media restoration failed.");
+        if (result.migrated) restored += 1;
+        if (result.done) {
+          setUploadMsg(`Finished. ${restored} old media files moved to Cloudflare R2. Reloading products...`);
+          window.location.reload();
+          return;
+        }
+      }
+      throw new Error("The restoration stopped after 500 files. Press Restore again to continue.");
+    } catch (error) {
+      setUploadMsg(error.message || "Could not restore the old product media.");
+    } finally {
+      setRestoringMedia(false);
+    }
+  }
 
   async function uploadImages(index, files) {
     setUploadMsg("Uploading photos...");
@@ -127,6 +153,8 @@ export default function ProductsPanel({ products, categories, site, onChange, on
   return (
     <section>
       <h2>Products <span className="hint">({products.length})</span></h2>
+      <button type="button" className="ghost" disabled={restoringMedia} onClick={restoreExistingMedia}>{restoringMedia ? "Restoring old product media..." : "Restore existing product photos and videos"}</button>
+      <p className="hint">This moves your older Vercel Blob product media into Cloudflare R2 and updates the existing products. It does not delete products or change their prices.</p>
       <div className="admin-filters">
         <label>Search products<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Name, category or product ID" /></label>
         <label>Category<select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(0); }}><option>All</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
