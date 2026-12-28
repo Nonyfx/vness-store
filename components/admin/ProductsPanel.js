@@ -174,7 +174,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
               ) : (
                 <div className="thumb thumb-video" key={item.type + item.url}>
                   <video src={item.url} muted playsInline preload="metadata" aria-label={`${p.name} video ${key + 1}`} />
-                  {key > 0 && <button type="button" className="thumb-cover" title="Make cover" aria-label={`Make video ${key + 1} the cover`} onClick={() => onMakeCover(i, key)}>Cover</button>}
+                  
                   <button title="Remove video" aria-label={`Remove video ${key + 1}`} onClick={() => onRemoveMedia(i, key)}>×</button>
                 </div>
               )
@@ -201,7 +201,7 @@ export default function ProductsPanel({ products, categories, site, onChange, on
       ))}
       <div className="pagination"><button className="ghost" disabled={safePage === 0} onClick={() => setPage(Math.max(0, safePage - 1))}>Previous</button><span>Page {safePage + 1} of {pageCount}</span><button className="ghost" disabled={safePage + 1 >= pageCount} onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))}>Next</button></div>
       <button className="ghost" onClick={onAdd}>+ Add product</button>
-      <p className="hint">Photos and videos appear in the order you add them. The first item is the cover — a video cover plays automatically as customers scroll. Customers can tap View to open the full gallery.</p>
+      <p className="hint">Photos appear first and determine the product cover. Videos are kept after all photos in each product gallery. Customers can tap View to open the full gallery.</p>
     </section>
   );
 }
