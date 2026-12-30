@@ -26,6 +26,7 @@ export default function Admin() {
   const [orderError, setOrderError] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [restoringMedia, setRestoringMedia] = useState(false);
   const [tab, setTab] = useState("orders");
   const [jump, setJump] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -87,6 +88,43 @@ export default function Admin() {
     }
   }
 
+  async function restoreMedia() {
+    if (dirty) {
+      setMsg("Please save or discard your unsaved product changes before restoring media.");
+      return;
+    }
+    setRestoringMedia(true);
+    setMsg("Checking old product media and starting restoration...");
+    let migrated = 0;
+    try {
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        const response = await fetch("/api/admin/migrate-media", { method: "POST", cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const stage = result.stage ? " (" + result.stage + ")" : "";
+          throw new Error((result.error || "Media restoration failed.") + stage);
+        }
+        if (result.done) {
+          setMsg(result.message || "All product media has been restored. Refreshing catalogue...");
+          await load();
+          setMsg("Media restoration complete. Reload the storefront to see the restored images and videos.");
+          return;
+        }
+        if (result.ok) {
+          migrated += 1;
+          setMsg("Restoring product media: " + migrated + " file(s) copied. Please keep this page open.");
+        } else {
+          throw new Error(result.message || "Media restoration stopped unexpectedly.");
+        }
+      }
+      throw new Error("Restoration paused after 120 files. Click Restore again to continue.");
+    } catch (error) {
+      setMsg("Media restoration stopped after " + migrated + " file(s): " + (error?.message || "Unknown error"));
+    } finally {
+      setRestoringMedia(false);
+    }
+  }
+
   async function setFulfillment(order, status, estimatedDelivery = order.estimatedDelivery || "") {
     const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status, estimatedDelivery }) });
     const result = await response.json();
@@ -131,6 +169,7 @@ export default function Admin() {
           <a href="/" target="_blank" rel="noreferrer">View store</a>
           <a href="/account">Account</a>
           <button className="btn" disabled={busy || !d.storageAvailable} onClick={save}>{busy ? "Saving..." : "Save changes"}</button>
+          <button className="btn" disabled={busy || restoringMedia || dirty || !d.storageAvailable} onClick={restoreMedia}>{restoringMedia ? "Restoring media..." : "Restore product images & videos"}</button>
         </div>
         <div className="anav">
           <form className="ajump" onSubmit={(event) => { event.preventDefault(); if (matches[0]) go(matches[0].id); }}>
