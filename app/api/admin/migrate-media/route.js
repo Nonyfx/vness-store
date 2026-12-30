@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { get as getVercelBlob } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { isAdmin } from "../../../../lib/auth";
 import { createR2Upload } from "../../../../lib/r2";
@@ -47,24 +48,45 @@ export async function POST() {
       return NextResponse.json({ done: true, remaining: 0, message: "No old Vercel Blob media remains." });
     }
 
-    let source;
+    // First use Vercel's Blob SDK. It authenticates reads with the project's
+    // Blob credentials/OIDC where available; a raw anonymous fetch can return
+    // 403 even while the object is still present in the original store.
+    let bytes = null;
+    let contentType = "";
+    let sdkReadError = null;
     try {
-      source = await fetch(target.item.url, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(25000) });
+      const original = await getVercelBlob(target.item.url, { access: "public", useCache: false });
+      if (original?.statusCode === 200 && original.stream) {
+        bytes = await new Response(original.stream).arrayBuffer();
+        contentType = original.blob?.contentType || "";
+      }
     } catch (error) {
-      return migrationFailure("download", "Could not reach the original Vercel Blob file. The product record is unchanged. " + (error?.message || ""), 502, { product: target.productName });
-    }
-    if (!source.ok) {
-      const detail = source.status === 402 || source.status === 429
-        ? "Vercel Blob is refusing downloads (HTTP " + source.status + "). Its transfer allowance may be exhausted; the original file must be downloadable before it can be copied."
-        : "The original Vercel Blob file returned HTTP " + source.status + ". The product record is unchanged.";
-      return migrationFailure("download", detail, 502, { sourceStatus: source.status, product: target.productName });
+      // Keep a safe diagnostic only; never expose storage credentials.
+      sdkReadError = error?.name || "Blob SDK read failed";
     }
 
-    const contentType = (source.headers.get("content-type") || (target.item.type === "video" ? "video/mp4" : "image/jpeg")).split(";")[0].trim().toLowerCase();
+    // Retain the public URL fallback for files that remain anonymously readable.
+    if (!bytes) {
+      let source;
+      try {
+        source = await fetch(target.item.url, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(25000) });
+      } catch (error) {
+        return migrationFailure("download", "Could not read the original Vercel Blob file using the authenticated SDK or its public URL. No product record was changed.", 502, { product: target.productName, sdkReadError });
+      }
+      if (!source.ok) {
+        const detail = source.status === 402 || source.status === 429
+          ? "Vercel Blob is refusing downloads (HTTP " + source.status + "). Its transfer allowance may be exhausted; the original file must be downloadable before it can be copied."
+          : "The original Vercel Blob file returned HTTP " + source.status + " after the authenticated SDK read also failed. The product record is unchanged.";
+        return migrationFailure("download", detail, 502, { sourceStatus: source.status, product: target.productName, sdkReadError });
+      }
+      bytes = await source.arrayBuffer();
+      contentType = source.headers.get("content-type") || "";
+    }
+
+    contentType = (contentType || (target.item.type === "video" ? "video/mp4" : "image/jpeg")).split(";")[0].trim().toLowerCase();
     if (!contentType.startsWith("image/") && !contentType.startsWith("video/")) {
       return migrationFailure("download", "The original URL did not return an image or video file. No product data was changed.", 502, { product: target.productName });
     }
-    const bytes = await source.arrayBuffer();
     if (!bytes.byteLength) return migrationFailure("download", "The original media file is empty. No product data was changed.", 502, { product: target.productName });
 
     let upload;
